@@ -5,7 +5,7 @@
     <!-- bridge-rev 2026-11-27T08:20:14Z -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>福建LNG设备缺陷管理系统 V5.30.27 · 整体看板</title>
+    <title>福建LNG设备缺陷管理系统 V5.30.28 · 整体看板</title>
     <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/lz-string@1.5.0/libs/lz-string.min.js"></script>
     <style>
@@ -3078,7 +3078,7 @@
             <div class="brand">
                 <div class="title-row">
                     <h1>福建LNG设备缺陷管理系统</h1>
-                    <span class="ver">V5.30.27</span>
+                    <span class="ver">V5.30.28</span>
                 </div>
             </div>
 
@@ -6668,36 +6668,66 @@
                 }
             });
 
-            window.addEventListener('hashchange', function () {
-                // 插件自动同步发来的 #dms=xxx → 按编号长度分站写入并合并，避免覆盖另一端数据
+            // 已处理的同步版本号（hash 与 localStorage 兜底共用，避免重复导入）
+            window.__dmsLastVer = (function () {
+                try { return parseInt(localStorage.getItem('dms_sync_ver') || '0', 10) || 0; } catch (e) { return 0; }
+            })();
+
+            // 统一应用：按编号长度分站写入并合并，避免覆盖另一端数据
+            function applyPluginRows(rows) {
+                if (!Array.isArray(rows)) return;
+                const idOf = function (r) {
+                    return String((r && (r['缺陷编号'] || r['编号'] || r['ID'])) || '').trim();
+                };
+                const recvRows = rows.filter(function (r) { return idOf(r).length !== 14; });
+                const fenRows = rows.filter(function (r) { return idOf(r).length === 14; });
                 try {
-                    const m = (window.location.hash || '').match(/(?:^#|&)dms=([^&]+)/);
+                    if (recvRows.length) localStorage.setItem('defectData_recv', JSON.stringify(recvRows));
+                    if (fenRows.length) localStorage.setItem('defectData_fen', JSON.stringify(fenRows));
+                    const readRows = function (k) {
+                        try { const p = JSON.parse(localStorage.getItem(k) || '[]'); return Array.isArray(p) ? p : []; } catch (e) { return []; }
+                    };
+                    const all = readRows('defectData_recv').concat(readRows('defectData_fen'));
+                    localStorage.setItem('defectData_all', JSON.stringify(all));
+                    localStorage.setItem('defectData', JSON.stringify(rows));
+                    localStorage.setItem('defectData_all_ver', String(Date.now()));
+                } catch (e) { }
+            }
+
+            window.addEventListener('hashchange', function () {
+                // 插件自动同步发来的 #dms=xxx → 解压写 localStorage → 既有轮询机制自动刷新看板
+                try {
+                    const hash = window.location.hash || '';
+                    const m = hash.match(/(?:^#|&)dms=([^&]+)/);
                     if (m && typeof LZString !== 'undefined') {
-                        const json = LZString.decompressFromEncodedURIComponent(m[1]);
-                        const rows = JSON.parse(json);
-                        if (Array.isArray(rows)) {
-                            const idOf = function (r) {
-                                return String((r && (r['缺陷编号'] || r['编号'] || r['ID'])) || '').trim();
-                            };
-                            const recvRows = rows.filter(function (r) { return idOf(r).length !== 14; });
-                            const fenRows = rows.filter(function (r) { return idOf(r).length === 14; });
-                            try {
-                                if (recvRows.length) localStorage.setItem('defectData_recv', JSON.stringify(recvRows));
-                                if (fenRows.length) localStorage.setItem('defectData_fen', JSON.stringify(fenRows));
-                                const readRows = function (k) {
-                                    try { const p = JSON.parse(localStorage.getItem(k) || '[]'); return Array.isArray(p) ? p : []; } catch (e) { return []; }
-                                };
-                                const all = readRows('defectData_recv').concat(readRows('defectData_fen'));
-                                localStorage.setItem('defectData_all', JSON.stringify(all));
-                                localStorage.setItem('defectData', JSON.stringify(rows));
-                                localStorage.setItem('defectData_all_ver', String(Date.now()));
-                            } catch (e) { }
-                        }
+                        const rows = JSON.parse(LZString.decompressFromEncodedURIComponent(m[1]));
+                        const tm = hash.match(/[&#]t=(\d+)/);
+                        if (tm) window.__dmsLastVer = Math.max(window.__dmsLastVer, parseInt(tm[1], 10) || 0);
+                        applyPluginRows(rows);
                         try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) { }
                     }
                 } catch (e) { console.error('[看板] hashchange 导入失败:', e); }
                 setView(parseHashView(), false);
             });
+
+            // 兜底：后台节流导致 hashchange 丢失时，按 localStorage 版本号补同步
+            (function () {
+                function pullFallback() {
+                    try {
+                        const ver = parseInt(localStorage.getItem('dms_sync_ver') || '0', 10) || 0;
+                        if (ver > window.__dmsLastVer) {
+                            const payload = localStorage.getItem('dms_sync_payload');
+                            if (payload && typeof LZString !== 'undefined') {
+                                window.__dmsLastVer = ver;
+                                applyPluginRows(JSON.parse(LZString.decompressFromEncodedURIComponent(payload)));
+                            }
+                        }
+                    } catch (e) { }
+                }
+                setInterval(pullFallback, 2000);
+                document.addEventListener('visibilitychange', function () { if (!document.hidden) pullFallback(); });
+                window.addEventListener('focus', pullFallback);
+            })();
 
             window.addEventListener('resize', fitStage);
         }
