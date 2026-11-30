@@ -5,7 +5,7 @@
     <!-- bridge-rev 2026-11-27T08:20:14Z -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>福建LNG设备缺陷数据分析报告 V5.30.25</title>
+    <title>福建LNG设备缺陷数据分析报告 V5.30.27</title>
     <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/lz-string@1.5.0/libs/lz-string.min.js"></script>
@@ -2535,23 +2535,66 @@
 
         window.addEventListener('DOMContentLoaded', loadReport);
 
-        // ======= 插件自动同步：hash 里有 #dms=xxx 就解压写 localStorage 并刷新 =======
-        window.addEventListener('hashchange', function () {
-            try {
-                const m = (window.location.hash || '').match(/(?:^#|&)dms=([^&]+)/);
-                if (m && typeof LZString !== 'undefined') {
-                    const json = LZString.decompressFromEncodedURIComponent(m[1]);
-                    const rows = JSON.parse(json);
-                    if (Array.isArray(rows)) {
-                        try { localStorage.setItem('defectData', JSON.stringify(rows)); } catch (e) { }
-                        try { localStorage.setItem('defectData_all', JSON.stringify(rows)); } catch (e) { }
-                        try { localStorage.setItem('defectData_all_ver', String(Date.now())); } catch (e) { }
-                        loadReport(); // 立即重新渲染报告
+        // ======= 插件自动同步：hash / localStorage 双通道 =======
+        (function () {
+            let lastAppliedVer = 0;
+            try { lastAppliedVer = parseInt(localStorage.getItem('dms_sync_ver') || '0', 10) || 0; } catch (e) { }
+
+            function applyRows(rows) {
+                if (!Array.isArray(rows)) return;
+                const idOf = function (r) {
+                    return String((r && (r['缺陷编号'] || r['编号'] || r['ID'])) || '').trim();
+                };
+                const recvRows = rows.filter(function (r) { return idOf(r).length !== 14; });
+                const fenRows = rows.filter(function (r) { return idOf(r).length === 14; });
+                try {
+                    if (recvRows.length) localStorage.setItem('defectData_recv', JSON.stringify(recvRows));
+                    if (fenRows.length) localStorage.setItem('defectData_fen', JSON.stringify(fenRows));
+                    const readRows = function (k) {
+                        try { const p = JSON.parse(localStorage.getItem(k) || '[]'); return Array.isArray(p) ? p : []; } catch (e) { return []; }
+                    };
+                    const all = readRows('defectData_recv').concat(readRows('defectData_fen'));
+                    localStorage.setItem('defectData_all', JSON.stringify(all));
+                    localStorage.setItem('defectData', JSON.stringify(rows));
+                    localStorage.setItem('defectData_all_ver', String(Date.now()));
+                } catch (e) { }
+                loadReport();
+            }
+
+            // 通道 1：网址锚点
+            window.addEventListener('hashchange', function () {
+                try {
+                    const hash = window.location.hash || '';
+                    const m = hash.match(/(?:^#|&)dms=([^&]+)/);
+                    if (m && typeof LZString !== 'undefined') {
+                        const rows = JSON.parse(LZString.decompressFromEncodedURIComponent(m[1]));
+                        const tm = hash.match(/[&#]t=(\d+)/);
+                        if (tm) lastAppliedVer = Math.max(lastAppliedVer, parseInt(tm[1], 10) || 0);
+                        applyRows(rows);
+                        try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) { }
                     }
-                    try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) { }
-                }
-            } catch (e) { console.error('[报告] hashchange 导入失败:', e); }
-        });
+                } catch (e) { console.error('[报告] hashchange 导入失败:', e); }
+            });
+
+            // 通道 2：localStorage 兜底轮询
+            function checkFallback() {
+                try {
+                    const ver = parseInt(localStorage.getItem('dms_sync_ver') || '0', 10) || 0;
+                    if (ver > lastAppliedVer) {
+                        const payload = localStorage.getItem('dms_sync_payload');
+                        if (payload && typeof LZString !== 'undefined') {
+                            lastAppliedVer = ver;
+                            applyRows(JSON.parse(LZString.decompressFromEncodedURIComponent(payload)));
+                        }
+                    }
+                } catch (e) { }
+            }
+            window.setInterval(checkFallback, 2000);
+            document.addEventListener('visibilitychange', function () {
+                if (!document.hidden) checkFallback();
+            });
+            window.addEventListener('focus', checkFallback);
+        })();
     </script>
 </body>
 

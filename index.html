@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>福建LNG接收站设备缺陷管理系统 V5.30.26</title>
+    <title>福建LNG接收站设备缺陷管理系统 V5.30.27</title>
     <!-- bridge-rev 2026-11-27T08:20:14Z -->
     <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/lz-string@1.5.0/libs/lz-string.min.js"></script>
@@ -886,7 +886,7 @@
     <div class="container">
         <div class="header">
             <div class="header-top">
-                <h1>福建LNG接收站设备缺陷管理系统 <span style="font-size:14px;color:rgba(255,255,255,0.7);">V5.30.25</span><span id="lastSyncTime" style="display:none;font-size:12px;color:rgba(255,255,255,0.6);margin-left:10px;"></span></h1>
+                <h1>福建LNG接收站设备缺陷管理系统 <span style="font-size:14px;color:rgba(255,255,255,0.7);">V5.30.27</span><span id="lastSyncTime" style="display:none;font-size:12px;color:rgba(255,255,255,0.6);margin-left:10px;"></span></h1>
                 <div class="btn-group">
                     <button class="btn btn-dashboard" onclick="window.location.href='index_3.html#recv'">数据看板</button>
                     <label for="fileInput" class="btn btn-upload">
@@ -2592,44 +2592,39 @@
             }
         });
 
-        // ======= 外部联动：从网址锚点读取多维表格插件发送的数据 =======
-        // 数据格式：#dms=<lz-string 压缩后的 JSON>，锚点不经过服务器
-        // autoUpdate=true 表示是 hashchange 触发的后续同步 → 只更新数据、不做 checkAndRedirect 跳转
-        function importRowsFromHash(autoUpdate) {
-            const hash = window.location.hash || '';
-            const match = hash.match(/(?:^#|&)dms=([^&]+)/);
-            if (!match) return false;
+        // ======= 外部联动：从网址锚点 / localStorage 读取多维表格插件数据 =======
+        // 数据格式：#dms=<lz-string 压缩后的 JSON>&t=<时间戳>
+        // autoUpdate=true 表示后续同步 → 只更新数据、不做 checkAndRedirect 跳转
+
+        // 核心导入：hash 与 localStorage 两条通道共用
+        function importRowsFromPayload(compressed, autoUpdate) {
             try {
                 if (typeof LZString === 'undefined') {
-                    showModal('导入失败', '压缩组件未加载成功，请检查网络后重试。');
+                    if (!autoUpdate) showModal('导入失败', '压缩组件未加载成功，请检查网络后重试。');
                     return false;
                 }
-                const json = LZString.decompressFromEncodedURIComponent(match[1]);
+                const json = LZString.decompressFromEncodedURIComponent(compressed);
                 const payload = JSON.parse(json);
                 const rows = Array.isArray(payload) ? payload : payload.rows;
                 if (!Array.isArray(rows)) throw new Error('数据格式不正确');
                 rawData = rows;
                 // 首次加载（DOMContentLoaded）时做站类型自动跳转
-                // 后续 hashchange 触发（插件自动同步）时只更新数据、不跳页面
+                // 后续同步（hashchange / localStorage 兜底）时只更新数据、不跳页面
                 if (!autoUpdate) {
                     if (checkAndRedirect(rawData)) {
                         return false;
                     }
                 } else {
-                    // 非首次同步：如果数据属于其他站点，仍然存 pendingTransferData
-                    // （让看板/总界面能看到新数据），但不强制跳转
                     const detectedType = detectDefectIdType(rawData);
                     if (detectedType && detectedType !== STATION_TYPE) {
                         try { localStorage.setItem('pendingTransferData', JSON.stringify(rows)); } catch (e) { }
                     }
                 }
                 processData();
-                // ✅ 关键修复：写本站独立键 + mergeToAllStorage 合并两边数据
-                // 之前是直接覆盖 defectData_all，两边插件会互相干掉
+                // ✅ 写本站独立键 + mergeToAllStorage 合并两边数据（不覆盖另一端）
                 try { localStorage.setItem(STORAGE_KEY, JSON.stringify(rawData)); } catch (e) { }
                 try { localStorage.setItem('defectData', JSON.stringify(rawData)); } catch (e) { }
                 try { mergeToAllStorage(); } catch (e) { }
-                try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (err) { }
                 // 尽力通知来源页面（被沙箱拦截也不影响导入）
                 try {
                     if (window.opener && !window.opener.closed) {
@@ -2637,8 +2632,6 @@
                             { source: 'dms-da', type: autoUpdate ? 'auto-imported' : 'imported', count: rows.length }, '*');
                     }
                 } catch (err) { }
-                // 清掉锚点，避免刷新时重复导入
-                try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (err) { }
                 return true;
             } catch (err) {
                 if (!autoUpdate) {
@@ -2647,6 +2640,47 @@
                 return false;
             }
         }
+
+        // 已处理过的同步版本号：两条通道共用，保证幂等（同一批数据只导入一次）
+        let lastAppliedVer = 0;
+        try { lastAppliedVer = parseInt(localStorage.getItem('dms_sync_ver') || '0', 10) || 0; } catch (e) { }
+
+        // 通道 1：网址锚点
+        function importRowsFromHash(autoUpdate) {
+            const hash = window.location.hash || '';
+            const match = hash.match(/(?:^#|&)dms=([^&]+)/);
+            if (!match) return false;
+            const ok = importRowsFromPayload(match[1], autoUpdate);
+            if (ok) {
+                const tm = hash.match(/[&#]t=(\d+)/);
+                if (tm) lastAppliedVer = Math.max(lastAppliedVer, parseInt(tm[1], 10) || 0);
+            }
+            // 清掉锚点，避免刷新时重复导入
+            try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (err) { }
+            return ok;
+        }
+
+        // 通道 2：localStorage 兜底轮询
+        // 后台标签页的 hashchange 可能被浏览器节流/冻结丢失，这里按版本号补同步
+        (function () {
+            function checkFallback() {
+                try {
+                    const ver = parseInt(localStorage.getItem('dms_sync_ver') || '0', 10) || 0;
+                    if (ver > lastAppliedVer) {
+                        const payload = localStorage.getItem('dms_sync_payload');
+                        if (payload && typeof LZString !== 'undefined') {
+                            lastAppliedVer = ver;
+                            importRowsFromPayload(payload, true);
+                        }
+                    }
+                } catch (e) { }
+            }
+            window.setInterval(checkFallback, 2000);
+            document.addEventListener('visibilitychange', function () {
+                if (!document.hidden) checkFallback();
+            });
+            window.addEventListener('focus', checkFallback);
+        })();
         window.addEventListener('DOMContentLoaded', function () {
             importRowsFromHash(false); // 首次加载：正常跳转
             // 显示最近同步时间（自动同步插件每次发送都会更新该时间戳）
