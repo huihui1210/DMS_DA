@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>福建LNG接收站设备缺陷管理系统 V5.30.25</title>
+    <title>福建LNG接收站设备缺陷管理系统 V5.30.26</title>
     <!-- bridge-rev 2026-11-27T08:20:14Z -->
     <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/lz-string@1.5.0/libs/lz-string.min.js"></script>
@@ -2624,9 +2624,12 @@
                     }
                 }
                 processData();
+                // ✅ 关键修复：写本站独立键 + mergeToAllStorage 合并两边数据
+                // 之前是直接覆盖 defectData_all，两边插件会互相干掉
+                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(rawData)); } catch (e) { }
                 try { localStorage.setItem('defectData', JSON.stringify(rawData)); } catch (e) { }
-                try { localStorage.setItem('defectData_all', JSON.stringify(rawData)); } catch (e) { }
-                try { localStorage.setItem('defectData_all_ver', String(Date.now())); } catch (e) { }
+                try { mergeToAllStorage(); } catch (e) { }
+                try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (err) { }
                 // 尽力通知来源页面（被沙箱拦截也不影响导入）
                 try {
                     if (window.opener && !window.opener.closed) {
