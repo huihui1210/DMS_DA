@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>福建LNG设备缺陷管理系统 V5.30.29</title>
+    <title>福建LNG设备缺陷管理系统 V5.30.30</title>
     <!-- bridge-rev 2026-11-27T08:20:14Z -->
     <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/lz-string@1.5.0/libs/lz-string.min.js"></script>
@@ -884,7 +884,7 @@
     <div class="container">
         <div class="header">
             <div class="header-top">
-                <h1>福建LNG设备缺陷管理系统 <span style="font-size:14px;color:rgba(255,255,255,0.7);">V5.30.29</span><span id="lastSyncTime" style="display:none;font-size:12px;color:rgba(255,255,255,0.6);margin-left:10px;"></span></h1>
+                <h1>福建LNG设备缺陷管理系统 <span style="font-size:14px;color:rgba(255,255,255,0.7);">V5.30.30</span><span id="lastSyncTime" style="display:none;font-size:12px;color:rgba(255,255,255,0.6);margin-left:10px;"></span></h1>
                 <div class="btn-group">
                     <button class="btn btn-dashboard" onclick="window.location.href='index_3.html#all'">数据看板</button>
                     <label for="fileInput" class="btn btn-upload">
@@ -2256,6 +2256,37 @@
             }
         }
 
+        // 插件自动同步：按编号长度分站后与已有数据合并（同编号以新数据为准），避免覆盖另一站
+        function mergeSyncIntoStorage(incomingRows) {
+            const readRows = key => {
+                try {
+                    const parsed = JSON.parse(localStorage.getItem(key) || '[]');
+                    return Array.isArray(parsed) ? parsed : [];
+                } catch (e) { return []; }
+            };
+            const keyOf = row => String(getRowId(row) || '').trim();
+            const mergeById = (existing, incoming) => {
+                const map = new Map();
+                existing.forEach((r, i) => map.set(keyOf(r) || ('__e' + i), r));
+                incoming.forEach((r, i) => map.set(keyOf(r) || ('__i' + i), r));
+                return Array.from(map.values());
+            };
+            const incomingRecv = incomingRows.filter(r => keyOf(r).length !== 14);
+            const incomingFen = incomingRows.filter(r => keyOf(r).length === 14);
+            const mergedRecv = mergeById(readRows('defectData_recv'), incomingRecv);
+            const mergedFen = mergeById(readRows('defectData_fen'), incomingFen);
+            const mergedAll = mergedRecv.concat(mergedFen);
+            try {
+                localStorage.setItem('defectData_recv', JSON.stringify(mergedRecv));
+                localStorage.setItem('defectData_fen', JSON.stringify(mergedFen));
+                localStorage.setItem('defectData_all', JSON.stringify(mergedAll));
+                localStorage.setItem('defectData_all_ver', String(Date.now()));
+            } catch (e) {
+                console.error('总界面自动合并写入失败:', e);
+            }
+            return mergedAll;
+        }
+
         // 显式清空全部数据（二次确认）
         function clearAllData() {
             if (!confirm('确定清空全部缺陷数据？此操作不可恢复。')) return;
@@ -2679,11 +2710,15 @@
                     if (detectedType && detectedType !== STATION_TYPE) {
                         try { localStorage.setItem('pendingTransferData', JSON.stringify(rows)); } catch (e) { }
                     }
+                    // 自动同步：按站合并到已有数据，避免清空另一站；页面显示合并后的全量
+                    rawData = mergeSyncIntoStorage(rows);
                 }
                 processData();
-                // ✅ 总界面走自己的 mergeToAllStorage（拆分回 recv/fen）
                 try { localStorage.setItem('defectData', JSON.stringify(rawData)); } catch (e) { }
-                try { mergeToAllStorage(rawData); } catch (e) { }
+                if (!autoUpdate) {
+                    // 手动导入：按全量替换（拆分回 recv/fen）
+                    try { mergeToAllStorage(rawData); } catch (e) { }
+                }
                 try {
                     if (window.opener && !window.opener.closed) {
                         window.opener.postMessage(
