@@ -5,7 +5,7 @@
     <!-- bridge-rev 2026-11-27T08:20:14Z -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>福建LNG设备缺陷数据分析报告 V5.30.31</title>
+    <title>福建LNG设备缺陷数据分析报告 V5.30.32</title>
     <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/lz-string@1.5.0/libs/lz-string.min.js"></script>
@@ -2545,15 +2545,23 @@
                 const idOf = function (r) {
                     return String((r && (r['缺陷编号'] || r['编号'] || r['ID'])) || '').trim();
                 };
-                const recvRows = rows.filter(function (r) { return idOf(r).length !== 14; });
-                const fenRows = rows.filter(function (r) { return idOf(r).length === 14; });
+                const keyOf = function (r) {
+                    const id = idOf(r);
+                    return id ? 'id:' + id : 'fp:' + JSON.stringify(r);
+                };
+                const readRows = function (k) {
+                    try { const p = JSON.parse(localStorage.getItem(k) || '[]'); return Array.isArray(p) ? p : []; } catch (e) { return []; }
+                };
                 try {
-                    if (recvRows.length) localStorage.setItem('defectData_recv', JSON.stringify(recvRows));
-                    if (fenRows.length) localStorage.setItem('defectData_fen', JSON.stringify(fenRows));
-                    const readRows = function (k) {
-                        try { const p = JSON.parse(localStorage.getItem(k) || '[]'); return Array.isArray(p) ? p : []; } catch (e) { return []; }
-                    };
-                    const all = readRows('defectData_recv').concat(readRows('defectData_fen'));
+                    // 以 defectData_all 为权威数据源合并，避免某一站键缺失时把另一站清掉
+                    const map = new Map();
+                    readRows('defectData_all').forEach(function (r) { map.set(keyOf(r), r); });
+                    rows.forEach(function (r) { map.set(keyOf(r), r); });
+                    const all = Array.from(map.values());
+                    const recvRows = all.filter(function (r) { return idOf(r).length !== 14; });
+                    const fenRows = all.filter(function (r) { return idOf(r).length === 14; });
+                    localStorage.setItem('defectData_recv', JSON.stringify(recvRows));
+                    localStorage.setItem('defectData_fen', JSON.stringify(fenRows));
                     localStorage.setItem('defectData_all', JSON.stringify(all));
                     localStorage.setItem('defectData', JSON.stringify(rows));
                     localStorage.setItem('defectData_all_ver', String(Date.now()));

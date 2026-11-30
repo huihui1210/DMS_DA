@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>福建LNG接收站设备缺陷管理系统 V5.30.31</title>
+    <title>福建LNG接收站设备缺陷管理系统 V5.30.32</title>
     <!-- bridge-rev 2026-11-27T08:20:14Z -->
     <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/lz-string@1.5.0/libs/lz-string.min.js"></script>
@@ -886,7 +886,7 @@
     <div class="container">
         <div class="header">
             <div class="header-top">
-                <h1>福建LNG接收站设备缺陷管理系统 <span style="font-size:14px;color:rgba(255,255,255,0.7);">V5.30.31</span><span id="lastSyncTime" style="display:none;font-size:12px;color:rgba(255,255,255,0.6);margin-left:10px;"></span></h1>
+                <h1>福建LNG接收站设备缺陷管理系统 <span style="font-size:14px;color:rgba(255,255,255,0.7);">V5.30.32</span><span id="lastSyncTime" style="display:none;font-size:12px;color:rgba(255,255,255,0.6);margin-left:10px;"></span></h1>
                 <div class="btn-group">
                     <button class="btn btn-dashboard" onclick="window.location.href='index_3.html#recv'">数据看板</button>
                     <label for="fileInput" class="btn btn-upload">
@@ -2192,8 +2192,67 @@
         }
 
         // ======= localStorage 持久化 =======
+        // 取缺陷编号（用于分站判断与合并去重）
+        function getRowStorageId(row) {
+            const keys = Object.keys(row || {});
+            const idKey = keys.find(k => {
+                const ck = String(k).replace(/[\s\u00A0]/g, '').toLowerCase();
+                return ck === '缺陷编号' || ck === '编号' || ck === 'id';
+            });
+            return idKey ? String(row[idKey] || '').trim() : '';
+        }
+        // 14 位编号属于分输站
+        function isFenRow(row) {
+            return getRowStorageId(row).length === 14;
+        }
+        // 合并唯一键：有编号用编号，无编号用整行指纹（避免重复累加）
+        function rowStorageKey(row) {
+            const id = getRowStorageId(row);
+            return id ? 'id:' + id : 'fp:' + JSON.stringify(row);
+        }
+
+        // 把本次数据并入 defectData_all，再由 all 重建 recv / fen 两个分站键
+        // 关键：all 是权威数据源，避免 recv/fen 其一缺失时把另一站清空
+        function mergeIntoAllStorage(rows, replaceStation) {
+            const readRows = key => {
+                try {
+                    const parsed = JSON.parse(localStorage.getItem(key) || '[]');
+                    return Array.isArray(parsed) ? parsed : [];
+                } catch (e) { return []; }
+            };
+            const map = new Map();
+            readRows('defectData_all').forEach(r => map.set(rowStorageKey(r), r));
+            const incoming = Array.isArray(rows) ? rows : [];
+            if (replaceStation) {
+                // 本次数据以哪一站为主：空数据时按本站（用于重置本站）
+                let replaceIsFen;
+                if (incoming.length > 0) {
+                    const fenCount = incoming.filter(isFenRow).length;
+                    replaceIsFen = fenCount * 2 >= incoming.length;
+                } else {
+                    replaceIsFen = STATION_TYPE === 'fen';
+                }
+                Array.from(map.entries()).forEach(entry => {
+                    if (isFenRow(entry[1]) === replaceIsFen) map.delete(entry[0]);
+                });
+            }
+            incoming.forEach(r => map.set(rowStorageKey(r), r));
+            const all = Array.from(map.values());
+            const fen = all.filter(isFenRow);
+            const recv = all.filter(r => !isFenRow(r));
+            try {
+                localStorage.setItem('defectData_recv', JSON.stringify(recv));
+                localStorage.setItem('defectData_fen', JSON.stringify(fen));
+                localStorage.setItem('defectData_all', JSON.stringify(all));
+                localStorage.setItem('defectData_all_ver', String(Date.now()));
+            } catch (e) {
+                console.error('defectData_all 合并写入失败:', e);
+            }
+            return all;
+        }
+
         function saveToLocalStorage() {
-            // 导入即整表覆盖本站键：不追加历史、不按编号替换
+            // 导入即覆盖本站键：不追加历史、不按编号替换
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(processedData));
                 // 同步到共享键，供 report.html 读取
@@ -2201,7 +2260,8 @@
             } catch (e) {
                 console.error('本地存储写入失败，数据仅保留在当前页面:', e);
             }
-            mergeToAllStorage();
+            // 只替换本次数据所属站的行，另一站原样保留
+            mergeIntoAllStorage(processedData, true);
         }
 
         // defectData_all 每次导入后整表重建：recv 全量 + fen 全量原样拼接（不折叠、不过滤、不去重）
@@ -2221,6 +2281,7 @@
                 console.error('defectData_all 写入失败:', e);
             }
         }
+
 
         function loadFromLocalStorage() {
             const saved = localStorage.getItem(STORAGE_KEY);
@@ -2256,7 +2317,8 @@
                     } catch (e) {
                         console.error('本站数据回写失败:', e);
                     }
-                    mergeToAllStorage();
+                    // 只替换本站行，另一站数据保留
+                    mergeIntoAllStorage(processedData, true);
                 }
                 // 同步 defectData，保证从本界面生成报告时数据正确
                 try {
@@ -2325,8 +2387,8 @@
         // ======= 重置 =======
         function resetData() {
             localStorage.removeItem(STORAGE_KEY);
-            // 本站键已删除，按剩余 recv/fen 原样拼接重建 defectData_all
-            mergeToAllStorage();
+            // 只清掉本站数据，另一站原样保留（以 defectData_all 为基准重建分站键）
+            mergeIntoAllStorage([], true);
             rawData = [];
             processedData = [];
             currentPage = 1;
@@ -2631,11 +2693,8 @@
                         try { localStorage.setItem('pendingTransferData', JSON.stringify(rows)); } catch (e) { }
                     }
                 }
-                processData();
-                // ✅ 写本站独立键 + mergeToAllStorage 合并两边数据（不覆盖另一端）
-                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(rawData)); } catch (e) { }
-                try { localStorage.setItem('defectData', JSON.stringify(rawData)); } catch (e) { }
-                try { mergeToAllStorage(); } catch (e) { }
+                // 只替换本次数据所属站的行，另一站数据保持不变
+                processData();   // 内部 saveToLocalStorage() 会重建 recv / fen / all 三个键
                 // 尽力通知来源页面（被沙箱拦截也不影响导入）
                 try {
                     if (window.opener && !window.opener.closed) {

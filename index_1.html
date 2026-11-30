@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>福建LNG设备缺陷管理系统 V5.30.31</title>
+    <title>福建LNG设备缺陷管理系统 V5.30.32</title>
     <!-- bridge-rev 2026-11-27T08:20:14Z -->
     <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/lz-string@1.5.0/libs/lz-string.min.js"></script>
@@ -884,7 +884,7 @@
     <div class="container">
         <div class="header">
             <div class="header-top">
-                <h1>福建LNG设备缺陷管理系统 <span style="font-size:14px;color:rgba(255,255,255,0.7);">V5.30.31</span><span id="lastSyncTime" style="display:none;font-size:12px;color:rgba(255,255,255,0.6);margin-left:10px;"></span></h1>
+                <h1>福建LNG设备缺陷管理系统 <span style="font-size:14px;color:rgba(255,255,255,0.7);">V5.30.32</span><span id="lastSyncTime" style="display:none;font-size:12px;color:rgba(255,255,255,0.6);margin-left:10px;"></span></h1>
                 <div class="btn-group">
                     <button class="btn btn-dashboard" onclick="window.location.href='index_3.html#all'">数据看板</button>
                     <label for="fileInput" class="btn btn-upload">
@@ -2264,18 +2264,27 @@
                     return Array.isArray(parsed) ? parsed : [];
                 } catch (e) { return []; }
             };
-            const keyOf = row => String(getRowId(row) || '').trim();
-            const mergeById = (existing, incoming) => {
-                const map = new Map();
-                existing.forEach((r, i) => map.set(keyOf(r) || ('__e' + i), r));
-                incoming.forEach((r, i) => map.set(keyOf(r) || ('__i' + i), r));
-                return Array.from(map.values());
+            const keyOf = row => {
+                const id = String(getRowId(row) || '').trim();
+                return id ? 'id:' + id : 'fp:' + JSON.stringify(row);
             };
-            const incomingRecv = incomingRows.filter(r => keyOf(r).length !== 14);
-            const incomingFen = incomingRows.filter(r => keyOf(r).length === 14);
-            const mergedRecv = mergeById(readRows('defectData_recv'), incomingRecv);
-            const mergedFen = mergeById(readRows('defectData_fen'), incomingFen);
-            const mergedAll = mergedRecv.concat(mergedFen);
+            const idLen = row => String(getRowId(row) || '').trim().length;
+            // 以 defectData_all 为权威数据源合并（recv / fen 可能不完整，不能单独作为基准）
+            const incoming = Array.isArray(incomingRows) ? incomingRows : [];
+            const map = new Map();
+            readRows('defectData_all').forEach(r => map.set(keyOf(r), r));
+            if (incoming.length > 0) {
+                // 只替换本次数据所属站的行，另一站原样保留
+                const fenCount = incoming.filter(r => idLen(r) === 14).length;
+                const incomingIsFen = fenCount * 2 >= incoming.length;
+                Array.from(map.entries()).forEach(entry => {
+                    if ((idLen(entry[1]) === 14) === incomingIsFen) map.delete(entry[0]);
+                });
+            }
+            incoming.forEach(r => map.set(keyOf(r), r));
+            const mergedAll = Array.from(map.values());
+            const mergedFen = mergedAll.filter(r => idLen(r) === 14);
+            const mergedRecv = mergedAll.filter(r => idLen(r) !== 14);
             try {
                 localStorage.setItem('defectData_recv', JSON.stringify(mergedRecv));
                 localStorage.setItem('defectData_fen', JSON.stringify(mergedFen));
