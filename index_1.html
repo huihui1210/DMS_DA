@@ -1270,6 +1270,8 @@
                 .map(row => ({ ...row, status: determineStatus(row) }));
 
             saveToLocalStorage();
+            // 统计层折叠整行完全重复（存储仍保留原始行）
+            processedData = foldExactDuplicates(processedData).kept;
             renderAll();
         }
 

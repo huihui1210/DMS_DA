@@ -3551,9 +3551,8 @@
 
         function getStationType(id) {
             const s = String(id || '').trim();
-            if (s.length === 14) return 'fen';
-            if (s.length === 11) return 'recv';
-            return '';
+            // 与存储分键一致：14 位归分输站，其余（11 位与异常长度）归接收站
+            return s.length === 14 ? 'fen' : 'recv';
         }
 
         const ZONE_FIELDS = ['所属岗位', '所属站场', '站点', '所属岗位/站场', '所属站点', '站点名称', '站场', '站场名称', '所属场站', '场站', '区域', '岗位', '区域名称'];
@@ -3595,7 +3594,7 @@
         /* ================= 日期工具（与 index_1 保持一致） ================= */
         function getMonthFromDefectId(defectId) {
             if (isEmpty(defectId)) return null;
-            const idStr = String(defectId);
+            const idStr = String(defectId).trim();
             let datePart;
             if (idStr.length === 14) {
                 datePart = idStr.substring(3, 11);
@@ -3615,7 +3614,7 @@
 
         function getDateFromDefectId(defectId) {
             if (isEmpty(defectId)) return null;
-            const idStr = String(defectId);
+            const idStr = String(defectId).trim();
             let datePart;
             if (idStr.length === 14) {
                 datePart = idStr.substring(3, 11);
@@ -6697,7 +6696,7 @@
                     localStorage.setItem('defectData_recv', JSON.stringify(recvRows));
                     localStorage.setItem('defectData_fen', JSON.stringify(fenRows));
                     localStorage.setItem('defectData_all', JSON.stringify(all));
-                    localStorage.setItem('defectData', JSON.stringify(rows));
+                    localStorage.setItem('defectData', JSON.stringify(all));
                     localStorage.setItem('defectData_all_ver', String(Date.now()));
                 } catch (e) { }
             }

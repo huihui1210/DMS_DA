@@ -1233,6 +1233,33 @@
             return '未分类';
         }
 
+        // 整行指纹：字段名排序、值 trim、null/undefined 视空串，排除内部临时字段（_ 开头）
+        function rowFingerprint(row) {
+            const obj = row || {};
+            return Object.keys(obj)
+                .filter(k => !String(k).startsWith('_'))
+                .sort()
+                .map(k => {
+                    const v = obj[k];
+                    return k + '=' + (v === undefined || v === null ? '' : String(v).trim());
+                })
+                .join('\u0001');
+        }
+
+        // 只折叠「整行完全相同」的行：保留先出现的一条，同编号不同内容不折叠
+        function foldExactDuplicates(rows) {
+            const seen = new Set();
+            const kept = [];
+            const folded = [];
+            rows.forEach(row => {
+                const fp = rowFingerprint(row);
+                if (seen.has(fp)) { folded.push(row); return; }
+                seen.add(fp);
+                kept.push(row);
+            });
+            return { kept, folded };
+        }
+
         function processData() {
             const filtered = filterColumns(rawData);
             warnedMissingColumn = false;
@@ -1266,14 +1293,18 @@
                     if (profKey) {
                         const prof = String(newRow[profKey] || '').trim();
                         if (prof === '其他' || prof === '其他专业') {
+                            // 统一口径：11 位 → 接收站运行部，14 位 → 管道运行部，其余保持「其他」
                             const idStr = String(newRow['缺陷编号'] || newRow['编号'] || newRow['ID'] || '').trim();
-                            newRow[profKey] = idStr.length === 14 ? '管道运行部' : '接收站运行部';
+                            if (idStr.length === 14) newRow[profKey] = '管道运行部';
+                            else if (idStr.length === 11) newRow[profKey] = '接收站运行部';
                         }
                     }
                     return newRow;
                 });
 
             saveToLocalStorage();
+            // 统计层折叠整行完全重复（不回写存储）
+            processedData = foldExactDuplicates(processedData).kept;
             renderAll();
         }
 
@@ -2255,13 +2286,17 @@
             // 导入即覆盖本站键：不追加历史、不按编号替换
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(processedData));
-                // 同步到共享键，供 report.html 读取
-                localStorage.setItem('defectData', JSON.stringify(processedData));
             } catch (e) {
                 console.error('本地存储写入失败，数据仅保留在当前页面:', e);
             }
             // 只替换本次数据所属站的行，另一站原样保留
-            mergeIntoAllStorage(processedData, true);
+            const all = mergeIntoAllStorage(processedData, true);
+            // defectData 统一写全量（供报告兜底读取）
+            try {
+                localStorage.setItem('defectData', JSON.stringify(all));
+            } catch (e) {
+                console.error('defectData 写入失败:', e);
+            }
         }
 
         // defectData_all 每次导入后整表重建：recv 全量 + fen 全量原样拼接（不折叠、不过滤、不去重）
@@ -2295,7 +2330,7 @@
                 }
                 if (!Array.isArray(parsed)) return;
                 processedData = parsed.map(row => ({ ...row, status: determineStatus(row) }));
-                // 接收站：加载后转换"其他"→"接收站运行部"（兼容旧数据）
+                // 统一口径：11 位 → 接收站运行部，14 位 → 管道运行部，其余保持「其他」
                 let changed = false;
                 processedData.forEach(row => {
                     const profKey = Object.keys(row).find(k => {
@@ -2306,8 +2341,8 @@
                         const prof = String(row[profKey] || '').trim();
                         if (prof === '其他' || prof === '其他专业') {
                             const idStr = String(row['缺陷编号'] || row['编号'] || row['ID'] || '').trim();
-                            row[profKey] = idStr.length === 14 ? '管道运行部' : '接收站运行部';
-                            changed = true;
+                            if (idStr.length === 14) { row[profKey] = '管道运行部'; changed = true; }
+                            else if (idStr.length === 11) { row[profKey] = '接收站运行部'; changed = true; }
                         }
                     }
                 });
@@ -2320,9 +2355,18 @@
                     // 只替换本站行，另一站数据保留
                     mergeIntoAllStorage(processedData, true);
                 }
-                // 同步 defectData，保证从本界面生成报告时数据正确
+                // 统计层折叠整行完全重复（不回写存储）
+                processedData = foldExactDuplicates(processedData).kept;
+                // 同步 defectData 为当前全量（供报告兜底读取）
                 try {
-                    localStorage.setItem('defectData', JSON.stringify(processedData));
+                    const readRows = key => {
+                        try {
+                            const p = JSON.parse(localStorage.getItem(key) || '[]');
+                            return Array.isArray(p) ? p : [];
+                        } catch (e) { return []; }
+                    };
+                    const all = readRows('defectData_recv').concat(readRows('defectData_fen'));
+                    localStorage.setItem('defectData', JSON.stringify(all.length ? all : processedData));
                 } catch (e) {
                     console.error('defectData 回写失败:', e);
                 }

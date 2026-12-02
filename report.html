@@ -1602,10 +1602,95 @@
             return row.status === '已消缺项' || row.status === '已消缺';
         }
 
+        function cleanString(str) {
+            if (typeof str !== 'string') return '';
+            return str.replace(/[\s\u00A0\u2000-\u200B\uFEFF]/g, '');
+        }
+
+        // 状态判定（与 index.html / index_1 / index_3 完全一致）
+        function determineStatus(row) {
+            const excludeColumns = ['备注', 'status'];
+            const isCompletedField = getFieldValue(row, '是否消缺');
+            if (!isEmpty(isCompletedField)) {
+                const val = String(isCompletedField).trim().toLowerCase();
+                if (['否', '未', 'no', 'false', '×', 'n'].some(v => val.includes(v))) return '待消缺项目';
+                if (['是', '已', '完', '√', '✔', 'y', 'yes', 'true'].some(v => val.includes(v))) return '已消缺项';
+            }
+            const repairPerson = getFieldValue(row, '消缺人');
+            if (isEmpty(repairPerson)) return '待消缺项目';
+            const hasEmptyColumn = Object.keys(row).some(col => {
+                if (excludeColumns.includes(col)) return false;
+                return isEmpty(row[col]);
+            });
+            return hasEmptyColumn ? '待消缺项目' : '已消缺项';
+        }
+
+        // 「其他/其他专业」按编号长度归一：11 位 → 接收站运行部，14 位 → 管道运行部，其余保持
+        function normalizeProfession(row) {
+            let profKey = null;
+            for (const key of Object.keys(row)) {
+                const ck = key.replace(/\s/g, '').toLowerCase();
+                if (ck === '专业' || ck === 'specialty' || ck === 'major') { profKey = key; break; }
+            }
+            if (!profKey) {
+                for (const key of Object.keys(row)) {
+                    const ck = key.replace(/\s/g, '').toLowerCase();
+                    if (ck.includes('专业')) { profKey = key; break; }
+                }
+            }
+            if (!profKey) return;
+            const prof = String(row[profKey] || '').trim();
+            if (prof !== '其他' && prof !== '其他专业') return;
+            let idKey = null;
+            for (const key of Object.keys(row)) {
+                const ck = key.replace(/\s/g, '').toLowerCase();
+                if (ck === '缺陷编号' || ck === '编号' || ck === 'id') { idKey = key; break; }
+            }
+            if (!idKey) return;
+            const id = String(row[idKey] || '').trim();
+            if (id.length === 11) row[profKey] = '接收站运行部';
+            else if (id.length === 14) row[profKey] = '管道运行部';
+        }
+
+        // 整行指纹（与 index_1 / index_3 一致）
+        function reportRowFingerprint(row) {
+            return Object.keys(row || {})
+                .filter(k => !String(k).startsWith('_'))
+                .sort()
+                .map(k => {
+                    const v = row[k];
+                    return k + '=' + (v === undefined || v === null ? '' : String(v).trim());
+                })
+                .join('\u0001');
+        }
+
+        // 只折叠「整行完全相同」的行，同编号不同内容全部保留
+        function foldExactDuplicates(rows) {
+            const seen = new Set();
+            const kept = [];
+            rows.forEach(row => {
+                const fp = reportRowFingerprint(row);
+                if (seen.has(fp)) return;
+                seen.add(fp);
+                kept.push(row);
+            });
+            return kept;
+        }
+
+        // 报告数据统一规整：折叠整行完全重复 → 重算状态 → 其他专业归一
+        function normalizeReportRows(rows) {
+            const kept = foldExactDuplicates(rows.filter(r => r && typeof r === 'object'));
+            kept.forEach(row => {
+                row.status = determineStatus(row);
+                normalizeProfession(row);
+            });
+            return kept;
+        }
+
         // ======= 日期工具函数（与 index.html 对齐）=======
         function getMonthFromDefectId(defectId) {
             if (!defectId) return null;
-            const idStr = String(defectId);
+            const idStr = String(defectId).trim();
             let datePart;
             if (idStr.length === 14) {
                 datePart = idStr.substring(3, 11);
@@ -2159,55 +2244,32 @@
 
         // ======= 加载 & 渲染主流程 =======
         function loadReport() {
-            const saved = localStorage.getItem('defectData');
-            if (!saved) {
+            // 数据源：按 station 参数读权威键（与各页面存储口径一致）
+            //   recv → defectData_recv，fen → defectData_fen，all → defectData_all
+            const stationParam = new URLSearchParams(window.location.search).get('station') || 'all';
+            const srcKey = stationParam === 'recv' ? 'defectData_recv'
+                : stationParam === 'fen' ? 'defectData_fen'
+                    : 'defectData_all';
+            const readRows = key => {
+                try {
+                    const raw = localStorage.getItem(key);
+                    if (!raw) return null;
+                    const parsed = JSON.parse(raw);
+                    return Array.isArray(parsed) ? parsed : null;
+                } catch (e) { return null; }
+            };
+            let rows = readRows(srcKey);
+            if (!rows) rows = readRows('defectData'); // 兼容旧共享键
+            if (!rows || rows.length === 0) {
                 document.getElementById('noData').style.display = 'block';
                 return;
             }
 
-            let processedData;
-            try {
-                processedData = JSON.parse(saved);
-            } catch (e) {
+            // 统一规整：折叠整行完全重复 → 重算状态 → 其他专业归一
+            const processedData = normalizeReportRows(rows);
+            if (processedData.length === 0) {
                 document.getElementById('noData').style.display = 'block';
                 return;
-            }
-            if (!Array.isArray(processedData) || processedData.length === 0) {
-                document.getElementById('noData').style.display = 'block';
-                return;
-            }
-
-            // 总界面报告：清理残留的"其他"值，按编号长度转换
-            const urlParams0 = new URLSearchParams(window.location.search);
-            if (urlParams0.get('station') === 'all') {
-                processedData.forEach(row => {
-                    let profKey = null;
-                    for (const key of Object.keys(row)) {
-                        const ck = key.replace(/\s/g, '').toLowerCase();
-                        if (ck === '专业' || ck === 'specialty' || ck === 'major') { profKey = key; break; }
-                    }
-                    if (!profKey) {
-                        for (const key of Object.keys(row)) {
-                            const ck = key.replace(/\s/g, '').toLowerCase();
-                            if (ck.includes('专业')) { profKey = key; break; }
-                        }
-                    }
-                    if (!profKey) return;
-                    const prof = String(row[profKey] || '').trim();
-                    if (prof !== '其他' && prof !== '其他专业') return;
-                    let idKey = null;
-                    for (const key of Object.keys(row)) {
-                        const ck = key.replace(/\s/g, '').toLowerCase();
-                        if (ck === '缺陷编号' || ck === '编号' || ck === 'id') { idKey = key; break; }
-                    }
-                    if (!idKey) return;
-                    const id = String(row[idKey] || '').trim();
-                    if (id.length === 11) {
-                        row[profKey] = '接收站运行部';
-                    } else if (id.length === 14) {
-                        row[profKey] = '管道运行部';
-                    }
-                });
             }
 
             setReportEditing(false);
@@ -2366,11 +2428,11 @@
             renderBarChart(yearMonths, monthlyStats, currentYear);
             renderPieChart(processedData, classIStats, baseDate, asOfDay);
 
-            // === 总界面：饼图后追加接收站、分输站分站饼图（按缺陷编号长度拆分：11位=接收站，14位=分输站）===
+            // === 总界面：饼图后追加接收站、分输站分站饼图（按缺陷编号长度拆分：14位=分输站，其余含异常长度=接收站）===
             const urlParams2 = new URLSearchParams(window.location.search);
             if (urlParams2.get('station') === 'all') {
                 const idOf = row => String(row['缺陷编号'] || row['编号'] || row['ID'] || '').trim();
-                const recvData = processedData.filter(row => idOf(row).length === 11);
+                const recvData = processedData.filter(row => idOf(row).length !== 14);
                 const fenData = processedData.filter(row => idOf(row).length === 14);
                 const allProfessions = MAJOR_PROFESSIONS.slice();
                 const RECV_PROFESSIONS = ['机械', '电气', '仪表', '信息化', '防腐', '工程', '分析', '管道抢修', '后勤', '安全', '接收站运行部'];
@@ -2563,7 +2625,7 @@
                     localStorage.setItem('defectData_recv', JSON.stringify(recvRows));
                     localStorage.setItem('defectData_fen', JSON.stringify(fenRows));
                     localStorage.setItem('defectData_all', JSON.stringify(all));
-                    localStorage.setItem('defectData', JSON.stringify(rows));
+                    localStorage.setItem('defectData', JSON.stringify(all));
                     localStorage.setItem('defectData_all_ver', String(Date.now()));
                 } catch (e) { }
                 loadReport();
