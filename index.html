@@ -1598,87 +1598,173 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="dms-shell.css">
+    <script src="dms-shell.js" defer></script>
 </head>
 
-<body>
-    <div class="container">
-        <div class="header">
-            <div class="header-top">
-                <h1>福建LNG接收站设备缺陷管理系统 <span style="font-size:14px;color:rgba(255,255,255,0.7);">V5.30.35</span><span id="lastSyncTime" style="display:none;font-size:12px;color:rgba(255,255,255,0.6);margin-left:10px;"></span></h1>
-                <div class="btn-group">
-                    <button class="btn btn-dashboard" onclick="window.location.href='index_3.html#recv'">数据看板</button>
-                    <label for="fileInput" class="btn btn-upload">
-                        <span id="uploadText">选择文件</span>
-                        <span id="loadingIndicator" class="loading" style="display: none;"></span>
-                    </label>
-                    <input type="file" id="fileInput" accept=".csv,.xlsx">
-                    <button class="btn btn-station" onclick="switchStation()">分输站</button>
-                    <button class="btn btn-station" onclick="window.location.href='index_1.html'">福建LNG</button>
-                    <button class="btn btn-reset" onclick="resetData()">重置</button>
-                    <button class="btn btn-chart" onclick="generateReport()">生成报告</button>
-                    <button class="btn btn-export" onclick="exportBeautifiedExcel()">导出 Excel</button>
+<body class="dms-body dms-workbench">
+    <div class="dms-shell">
+        <aside class="dms-sidebar" id="dmsSidebar">
+            <div class="dms-side-head">
+                <div class="dms-logo" aria-hidden="true"><img src="logo-128.jpg" alt="设备缺陷管理系统"></div>
+                <div class="dms-brand">
+                    <strong>设备缺陷管理</strong>
+                </div>
+                <button class="dms-side-toggle" id="dmsSideToggle" type="button" title="收起侧边栏"
+                    aria-label="收起侧边栏">
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
+                        stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M15 5 8 12l7 7" />
+                    </svg>
+                </button>
+            </div>
+            <nav class="dms-nav" aria-label="主导航">
+                <a class="dms-nav-item" href="index_1.html">
+                    <span class="dms-nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg></span>
+                    <span class="dms-nav-text">总览</span>
+                </a>
+                <a class="dms-nav-item active" href="index.html" aria-current="page">
+                    <span class="dms-nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="12" rx="2.5"/><path d="M8 8V5.5A2.5 2.5 0 0 1 10.5 3h3A2.5 2.5 0 0 1 16 5.5V8"/><path d="M8 14h8"/></svg></span>
+                    <span class="dms-nav-text">接收站</span>
+                </a>
+                <button class="dms-nav-item" type="button" onclick="switchStation()">
+                    <span class="dms-nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5 12 3l9 4.5v9L12 21 3 16.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/></svg></span>
+                    <span class="dms-nav-text">分输站</span>
+                </button>
+                <a class="dms-nav-item" href="index_3.html#recv">
+                    <span class="dms-nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><rect x="5.5" y="12" width="3.6" height="8" rx="1"/><rect x="10.2" y="7" width="3.6" height="13" rx="1"/><rect x="14.9" y="10" width="3.6" height="10" rx="1"/></svg></span>
+                    <span class="dms-nav-text">数据看板</span>
+                </a>
+                <div class="dms-nav-group">
+                    <button class="dms-nav-item dms-nav-toggle" type="button" aria-expanded="false">
+                    <span class="dms-nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17.5 9.5 11l4 4L21 7.5"/><path d="M15.5 7.5H21v5.5"/></svg></span>
+                        <span class="dms-nav-text">数据报告</span>
+                        <span class="dms-nav-chevron"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+                    </button>
+                    <div class="dms-subnav">
+                        <button class="dms-subnav-item" type="button" onclick="openReport('thismonth')">本月报告</button>
+                        <button class="dms-subnav-item" type="button" onclick="openReport('lastmonth')">上月报告</button>
+                    </div>
+                </div>
+            </nav>
+        </aside>
+        <div class="dms-backdrop" id="dmsBackdrop"></div>
+
+        <div class="dms-main">
+            <div class="header">
+                <div class="header-top">
+                    <button class="dms-menu-btn" id="dmsMenuBtn" type="button" title="展开导航"
+                        aria-label="展开导航" aria-expanded="false">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+                            stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M4 7h16M4 12h16M4 17h16" />
+                        </svg>
+                    </button>
+                    <h1>福建LNG接收站设备缺陷管理系统<span class="dms-version">V5.30.35</span><span id="lastSyncTime" style="display:none;font-size:12px;color:rgba(255,255,255,0.6);margin-left:10px;"></span></h1>
+                                        <div class="btn-group">
+                        <label for="fileInput" class="btn btn-upload">
+                            <span id="uploadText">导入</span>
+                            <span id="loadingIndicator" class="loading" style="display: none;"></span>
+                        </label>
+                        <input type="file" id="fileInput" accept=".csv,.xlsx">
+                        <button class="btn btn-export" onclick="exportBeautifiedExcel()">导出</button>
+                        <button class="btn btn-reset" onclick="resetData()">重置</button>
+                        <label class="dms-search">
+                            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor"
+                                stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="11" cy="11" r="7" />
+                                <path d="m20 20-3.2-3.2" />
+                            </svg>
+                            <input type="text" id="searchBox" class="search-box header-search" placeholder="搜索缺陷"
+                                onkeyup="handleSearch()">
+                        </label>
+                    </div>
                 </div>
             </div>
-        </div>
 
-        <div class="dashboard-row" style="display: none;">
+            <div class="container">
+            <div class="dashboard-row" style="display: none;">
             <!-- 左侧：统计卡片 -->
             <div id="statsPanel" class="stats-panel">
-                <!-- Row 1: 剩余分类 -->
-                <div class="stat-card stat-red">
+                <section class="kpi-group" data-tone="blue">
+                    <div class="kpi-group-head">
+                        <h3>剩余缺陷</h3>
+                    </div>
+                    <div class="kpi-group-body">
+                    <div class="stat-card stat-red">
                     <div class="stat-value" id="statRemainingI">0</div>
                     <div class="stat-label">剩余Ⅰ类</div>
-                </div>
-                <div class="stat-card stat-green">
+                    </div>
+                    <div class="stat-card stat-green">
                     <div class="stat-value" id="statRemainingCivil">0</div>
                     <div class="stat-label">剩余土建类</div>
-                </div>
-                <div class="stat-card stat-orange">
+                    </div>
+                    <div class="stat-card stat-orange">
                     <div class="stat-value" id="statRemainingII">0</div>
                     <div class="stat-label">剩余Ⅱ类</div>
-                </div>
-                <div class="stat-card stat-purple">
+                    </div>
+                    <div class="stat-card stat-purple">
                     <div class="stat-value" id="statRemainingFire">0</div>
                     <div class="stat-label">剩余消防类</div>
-                </div>
-                <!-- Row 2: 新增统计 -->
-                <div class="stat-card stat-red">
+                    </div>
+                    </div>
+                </section>
+                <section class="kpi-group" data-tone="teal">
+                    <div class="kpi-group-head">
+                        <h3>新增情况</h3>
+                    </div>
+                    <div class="kpi-group-body">
+                    <div class="stat-card stat-red">
                     <div class="stat-value" id="statYesterdayNew">0</div>
                     <div class="stat-label">昨日新增</div>
-                </div>
-                <div class="stat-card stat-green">
+                    </div>
+                    <div class="stat-card stat-green">
                     <div class="stat-value" id="statWeekNew">0</div>
                     <div class="stat-label">本周新增</div>
-                </div>
-                <div class="stat-card stat-orange">
+                    </div>
+                    <div class="stat-card stat-orange">
                     <div class="stat-value" id="statMonthNew">0</div>
                     <div class="stat-label">本月新增</div>
-                </div>
-                <div class="stat-card stat-purple">
+                    </div>
+                    <div class="stat-card stat-purple">
                     <div class="stat-value" id="statYearNew">0</div>
                     <div class="stat-label">今年新增</div>
-                </div>
-                <!-- Row 3: 消缺统计 -->
-                <div class="stat-card stat-red">
+                    </div>
+                    </div>
+                </section>
+                <section class="kpi-group" data-tone="amber">
+                    <div class="kpi-group-head">
+                        <h3>消缺情况</h3>
+                    </div>
+                    <div class="kpi-group-body">
+                    <div class="stat-card stat-red">
                     <div class="stat-value" id="statYesterdayDone">0</div>
                     <div class="stat-label">昨日消缺数</div>
-                </div>
-                <div class="stat-card stat-green">
+                    </div>
+                    <div class="stat-card stat-green">
                     <div class="stat-value" id="statWeekDone">0</div>
                     <div class="stat-label">本周消缺数</div>
-                </div>
-                <div class="stat-card stat-orange">
+                    </div>
+                    <div class="stat-card stat-orange">
                     <div class="stat-value" id="statMonthDone">0</div>
                     <div class="stat-label">本月消缺数</div>
-                </div>
-                <div class="stat-card stat-purple">
+                    </div>
+                    <div class="stat-card stat-purple">
                     <div class="stat-value" id="statYearCompleted">0</div>
                     <div class="stat-label">今年消缺数</div>
-                </div>
+                    </div>
+                    </div>
+                </section>
             </div>
 
             <!-- 右侧：消缺龙虎榜 -->
-            <div id="leaderboard" class="leaderboard">
+            <div class="lb-panel">
+                <div class="lb-panel-head">消缺龙虎榜</div>
+                <div id="leaderboard" class="leaderboard">
                 <div class="leaderboard-card">
                     <div class="lb-title lb-red">昨日消缺第一</div>
                     <div class="lb-body" id="lbYesterday"></div>
@@ -1695,13 +1781,30 @@
                     <div class="lb-title lb-purple">本年消缺前三</div>
                     <div class="lb-body" id="lbYear"></div>
                 </div>
+                </div>
             </div>
         </div>
 
+        <div class="dms-empty">
+            <div class="dms-empty-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"/>
+                    <path d="M4 15v3.5A2.5 2.5 0 0 0 6.5 21h11A2.5 2.5 0 0 0 20 18.5V15"/>
+                </svg>
+            </div>
+            <h3>暂无数据</h3>
+            <label for="fileInput" class="btn btn-upload">选择文件导入</label>
+        </div>
+
         <div id="chartSection" class="chart-section" style="display: none;">
-            <div class="chart-tabs">
-                <div class="chart-tab active" onclick="switchChart('bar', this)">柱状图</div>
-                <div class="chart-tab" onclick="switchChart('pie', this)">饼图</div>
+            <div class="chart-head">
+                <div class="chart-head-text">
+                    <h2>Ⅰ类缺陷月度趋势</h2>
+                </div>
+                <div class="chart-tabs">
+                    <div class="chart-tab active" onclick="switchChart('bar', this)">柱状图</div>
+                    <div class="chart-tab" onclick="switchChart('pie', this)">饼图</div>
+                </div>
             </div>
             <div class="chart-container" id="chartContainer"></div>
             <div class="chart-data-table" id="chartDataTable" style="display: none;"></div>
@@ -1712,9 +1815,13 @@
             <span id="toggleIcon">▼</span> 展开数据表格
         </button>
         <div id="tableSection" class="table-section" style="display: none;">
+            <div class="table-head">
+                <div class="chart-head-text">
+                    <h2>缺陷明细</h2>
+                </div>
+            </div>
             <div id="alertInfo" class="alert-info" style="display: none;"></div>
             <div class="table-header-bar">
-                <input type="text" id="searchBox" class="search-box" placeholder="搜索缺陷" onkeyup="handleSearch()">
                 <div class="pagination" id="pagination"></div>
             </div>
             <div class="table-wrapper" id="tableWrapper">
@@ -1726,6 +1833,8 @@
                     <tbody id="tableBody"></tbody>
                 </table>
             </div>
+        </div>
+    </div>
         </div>
     </div>
 
@@ -1855,7 +1964,7 @@
                     showModal('解析失败', '文件解析失败，请确保文件格式正确：' + error.message);
                 } finally {
                     loadingIndicator.style.display = 'none';
-                    uploadText.textContent = '选择文件';
+                    uploadText.textContent = '导入';
                 }
             };
             reader.readAsArrayBuffer(file);
@@ -2553,6 +2662,12 @@
         function handleSearch() {
             searchKeyword = document.getElementById('searchBox').value;
             currentPage = 1;
+            // 有关键字时自动展开明细表，避免搜索没有反馈
+            const kw = searchKeyword.trim();
+            const tableSection = document.getElementById('tableSection');
+            if (kw && tableSection && tableSection.style.display === 'none') {
+                toggleTable();
+            }
             renderTable();
         }
 
@@ -2716,7 +2831,7 @@
                         name: '新增',
                         type: type,
                         data: newData,
-                        itemStyle: { color: '#2f6fca', borderRadius: [4, 4, 0, 0] },
+                        itemStyle: { color: '#3b82f6', borderRadius: [4, 4, 0, 0] },
                         label: {
                             show: true,
                             position: 'top',
@@ -2728,7 +2843,7 @@
                         name: '消缺',
                         type: type,
                         data: completedData,
-                        itemStyle: { color: '#56a0b5', borderRadius: [4, 4, 0, 0] },
+                        itemStyle: { color: '#14b8a6', borderRadius: [4, 4, 0, 0] },
                         label: {
                             show: true,
                             position: 'top',
@@ -2740,7 +2855,7 @@
                         name: '剩余',
                         type: type,
                         data: pendingData,
-                        itemStyle: { color: '#d7a34f', borderRadius: [4, 4, 0, 0] },
+                        itemStyle: { color: '#f0a63c', borderRadius: [4, 4, 0, 0] },
                         label: {
                             show: true,
                             position: 'top',
@@ -2752,7 +2867,7 @@
             };
 
             if (type === 'pie') {
-                const colors = ['#2f6fca', '#5b8fd6', '#56a0b5', '#83b7d8', '#6d83bd', '#8a9fc4', '#3f8fa5', '#7396c9', '#a0b9d8', '#d7a34f', '#94a3b8', '#607d9e'];
+                const colors = ['#3b82f6', '#5b9cf8', '#14b8a6', '#2fc4b2', '#6366f1', '#8b93f5', '#0ea5e9', '#69c3ef', '#f0a63c', '#f5c070', '#94a3b8', '#c2cbd9'];
 
                 option.series = [{
                     name: '待消缺专业分布',

@@ -3060,13 +3060,74 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="dms-shell.css">
+    <script src="dms-shell.js" defer></script>
 </head>
 
-<body data-view="all">
+<body data-view="all" class="dms-board">
+    <div class="dms-shell">
+        <aside class="dms-sidebar" id="dmsSidebar">
+            <div class="dms-side-head">
+                <div class="dms-logo" aria-hidden="true"><img src="logo-128.jpg" alt="设备缺陷管理系统"></div>
+                <div class="dms-brand">
+                    <strong>设备缺陷管理</strong>
+                </div>
+                <button class="dms-side-toggle" id="dmsSideToggle" type="button" title="收起侧边栏"
+                    aria-label="收起侧边栏">
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
+                        stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M15 5 8 12l7 7" />
+                    </svg>
+                </button>
+            </div>
+            <nav class="dms-nav" aria-label="主导航">
+                <a class="dms-nav-item" href="index_1.html">
+                    <span class="dms-nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg></span>
+                    <span class="dms-nav-text">总览</span>
+                </a>
+                <a class="dms-nav-item" href="index.html">
+                    <span class="dms-nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="12" rx="2.5"/><path d="M8 8V5.5A2.5 2.5 0 0 1 10.5 3h3A2.5 2.5 0 0 1 16 5.5V8"/><path d="M8 14h8"/></svg></span>
+                    <span class="dms-nav-text">接收站</span>
+                </a>
+                <a class="dms-nav-item" href="index_2.html">
+                    <span class="dms-nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5 12 3l9 4.5v9L12 21 3 16.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/></svg></span>
+                    <span class="dms-nav-text">分输站</span>
+                </a>
+                <a class="dms-nav-item active" href="index_3.html" aria-current="page">
+                    <span class="dms-nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><rect x="5.5" y="12" width="3.6" height="8" rx="1"/><rect x="10.2" y="7" width="3.6" height="13" rx="1"/><rect x="14.9" y="10" width="3.6" height="10" rx="1"/></svg></span>
+                    <span class="dms-nav-text">数据看板</span>
+                </a>
+                <div class="dms-nav-group">
+                    <button class="dms-nav-item dms-nav-toggle" type="button" aria-expanded="false">
+                    <span class="dms-nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17.5 9.5 11l4 4L21 7.5"/><path d="M15.5 7.5H21v5.5"/></svg></span>
+                        <span class="dms-nav-text">数据报告</span>
+                        <span class="dms-nav-chevron"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+                    </button>
+                    <div class="dms-subnav">
+                        <a class="dms-subnav-item" href="report.html?range=thismonth&station=all">本月报告</a>
+                        <a class="dms-subnav-item" href="report.html?range=lastmonth&station=all">上月报告</a>
+                    </div>
+                </div>
+            </nav>
+        </aside>
+        <div class="dms-backdrop" id="dmsBackdrop"></div>
+
+        <div class="dms-main">
     <div id="stage">
         <!-- ===== Header ===== -->
         <div class="top">
             <div class="top-left">
+                <button class="dms-menu-btn" id="dmsMenuBtn" type="button" title="展开导航"
+                    aria-label="展开导航" aria-expanded="false">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+                        stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 7h16M4 12h16M4 17h16" />
+                    </svg>
+                </button>
                 <div class="seg" id="seg">
                     <button class="seg-btn active" data-view="all">总览</button>
                     <button class="seg-btn" data-view="recv">接收站</button>
@@ -3077,8 +3138,7 @@
 
             <div class="brand">
                 <div class="title-row">
-                    <h1>福建LNG设备缺陷管理系统</h1>
-                    <span class="ver">V5.30.35</span>
+                    <h1>福建LNG设备缺陷管理系统 <span class="ver">V5.30.35</span></h1>
                 </div>
             </div>
 
@@ -3097,7 +3157,6 @@
                         <path d="M2 6h4V2M14 6h-4V2M2 10h4v4M14 10h-4v4" />
                     </svg>
                 </button>
-                <a class="sys-link" href="index_1.html">福建LNG</a>
                 <div class="clock">
                     <b id="clockTime">00:00:00</b>
                     <span id="clockDate"></span>
@@ -3284,7 +3343,6 @@
 
         <div id="emptyState">
             <h3>暂无数据</h3>
-            <p>请先在接收站或分输站页面导入数据。</p>
             <p><a class="sys-link" href="index_1.html">前往福建LNG总系统</a></p>
         </div>
     </div>
@@ -4215,8 +4273,14 @@
         }
 
         function fitStage() {
-            const s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
-            document.getElementById('stage').style.transform = `translate(-50%, -50%) scale(${s})`;
+            const stage = document.getElementById('stage');
+            if (!stage) return;
+            // 以舞台所在区域（扣除侧栏后的主区）为基准缩放，保持看板等比铺满
+            const host = stage.parentElement || document.body;
+            const w = host.clientWidth || window.innerWidth;
+            const h = host.clientHeight || window.innerHeight;
+            const s = Math.min(w / 1920, h / 1080);
+            stage.style.transform = `translate(-50%, -50%) scale(${s})`;
         }
 
         /* ================= 全屏（Fullscreen API） ================= */
@@ -6773,6 +6837,8 @@
 
         init();
     </script>
+        </div>
+    </div>
 </body>
 
 </html>
