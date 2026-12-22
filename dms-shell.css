@@ -70,20 +70,20 @@
 
 .dms-logo {
     flex: none;
-    width: 38px;
-    height: 38px;
+    width: 32px;
+    height: 32px;
     display: grid;
     place-items: center;
     overflow: hidden;
-    border-radius: 11px;
+    border-radius: 9px;
     background: linear-gradient(135deg, #fdfeff, #f2f5fb);
     border: 1px solid rgba(47, 109, 246, 0.11);
     box-shadow: 0 1px 5px rgba(31, 45, 74, 0.07);
 }
 
 .dms-logo img {
-    width: 30px;
-    height: 30px;
+    width: 24px;
+    height: 24px;
     display: block;
     object-fit: contain;
     mix-blend-mode: multiply;
@@ -470,34 +470,35 @@ body.dms-body {
     font-weight: 600;
 }
 
-/* 主按钮：蓝渐变 */
+/* 顶栏按钮：统一为白底描边（导入 / 导出 / 重置同色） */
 .dms-body .header .btn-upload {
-    border-color: transparent;
-    background: linear-gradient(135deg, #4b83ff, #2359e0);
-    color: #ffffff;
-    box-shadow: 0 6px 16px rgba(47, 109, 246, 0.28);
+    border-color: var(--dms-line);
+    background: #ffffff;
+    color: var(--dms-ink-2);
+    box-shadow: var(--dms-shadow-sm);
 }
 
 .dms-body .header .btn-upload:hover {
-    border-color: transparent;
-    background: linear-gradient(135deg, #4b83ff, #2359e0);
-    color: #ffffff;
-    box-shadow: 0 8px 22px rgba(47, 109, 246, 0.36);
-    filter: brightness(1.04);
+    border-color: #c9d6ef;
+    background: #fbfcff;
+    color: var(--dms-brand-dark);
+    box-shadow: var(--dms-shadow-sm);
+    filter: none;
 }
 
-/* 次要按钮：浅蓝底 */
+/* 次要按钮：与重置按钮统一为白底描边，避免浅蓝 / 白底混搭 */
 .dms-body .header .btn-export {
-    border-color: #d9e5fb;
-    background: #f1f6ff;
-    color: var(--dms-brand-dark);
-    box-shadow: none;
+    border-color: var(--dms-line);
+    background: #ffffff;
+    color: var(--dms-ink-2);
+    box-shadow: var(--dms-shadow-sm);
 }
 
 .dms-body .header .btn-export:hover {
-    border-color: #c3d6f7;
-    background: #e6efff;
+    border-color: #c9d6ef;
+    background: #fbfcff;
     color: var(--dms-brand-dark);
+    box-shadow: var(--dms-shadow-sm);
 }
 
 /* 常规按钮：白底描边 */

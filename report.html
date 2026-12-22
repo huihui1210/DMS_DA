@@ -5,7 +5,7 @@
     <!-- bridge-rev 2026-11-27T08:20:14Z -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>福建LNG设备缺陷数据分析报告 V5.30.35</title>
+    <title>福建LNG设备缺陷数据分析报告 V5.31.0</title>
     <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/lz-string@1.5.0/libs/lz-string.min.js"></script>
@@ -38,14 +38,7 @@
         }
 
         .container::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 4px;
-            background: linear-gradient(90deg, #2f6df6 0%, #4b83ff 50%, #2f6df6 100%);
-            border-radius: 16px 16px 0 0;
+            display: none;
         }
 
         /* ======= 头部 ======= */
@@ -2273,7 +2266,7 @@
                 chart = echarts.init(container);
                 window.addEventListener('resize', () => { if (!chart.isDisposed()) chart.resize(); });
             }
-            const colors = ['#3b82f6', '#5b9cf8', '#14b8a6', '#2fc4b2', '#6366f1', '#8b93f5', '#0ea5e9', '#69c3ef', '#f0a63c', '#f5c070', '#94a3b8', '#c2cbd9'];
+            const colors = ['#4E79A7', '#F28E2B', '#E15759', '#76B7B2', '#59A14F', '#EDC948', '#B07AA1', '#FF9DA7', '#9C755F', '#BAB0AC', '#499894', '#D37295'];
             chart.setOption({
                 title: {
                     text: `${group.labelStation}剩余Ⅰ类缺陷专业分布`,
@@ -2539,9 +2532,9 @@
                 xAxis: { type: 'category', data: monthLabels, axisLabel: { rotate: 0, fontSize: 12 } },
                 yAxis: { type: 'value' },
                 series: [
-                    { name: '新增', type: 'bar', data: newData, itemStyle: { color: '#3b82f6' }, label: { show: true, position: 'top', distance: 1, fontSize: 9, color: '#444' } },
-                    { name: '消缺', type: 'bar', data: completedData, itemStyle: { color: '#14b8a6' }, label: { show: true, position: 'top', distance: 1, fontSize: 9, color: '#444' } },
-                    { name: '剩余', type: 'bar', data: pendingData, itemStyle: { color: '#f0a63c' }, label: { show: true, position: 'top', distance: 1, fontSize: 9, color: '#444' } }
+                    { name: '新增', type: 'bar', data: newData, itemStyle: { color: '#4472c4' }, label: { show: true, position: 'top', distance: 1, fontSize: 9, color: '#444' } },
+                    { name: '消缺', type: 'bar', data: completedData, itemStyle: { color: '#c5504b' }, label: { show: true, position: 'top', distance: 1, fontSize: 9, color: '#444' } },
+                    { name: '剩余', type: 'bar', data: pendingData, itemStyle: { color: '#70ad47' }, label: { show: true, position: 'top', distance: 1, fontSize: 9, color: '#444' } }
                 ]
             });
 
@@ -2550,11 +2543,11 @@
             let html = '<table><thead><tr><th></th>';
             monthLabels.forEach(m => html += `<th>${m}</th>`);
             html += '</tr></thead><tbody>';
-            html += '<tr><td><span class="legend-dot" style="background-color: #3b82f6;"></span>新增</td>';
+            html += '<tr><td><span class="legend-dot" style="background-color: #4472c4;"></span>新增</td>';
             newData.forEach((v, i) => html += `<td data-edit-type="monthly" data-month="${months[i]}" data-field="new">${v}</td>`);
-            html += '</tr><tr><td><span class="legend-dot" style="background-color: #14b8a6;"></span>消缺</td>';
+            html += '</tr><tr><td><span class="legend-dot" style="background-color: #c5504b;"></span>消缺</td>';
             completedData.forEach((v, i) => html += `<td data-edit-type="monthly" data-month="${months[i]}" data-field="completed">${v}</td>`);
-            html += '</tr><tr><td><span class="legend-dot" style="background-color: #f0a63c;"></span>剩余</td>';
+            html += '</tr><tr><td><span class="legend-dot" style="background-color: #70ad47;"></span>剩余</td>';
             pendingData.forEach((v, i) => html += `<td data-edit-type="monthly" data-month="${months[i]}" data-field="pending">${v}</td>`);
             html += '</tr></tbody></table>';
             tbl.innerHTML = html;

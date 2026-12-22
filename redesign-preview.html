@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<!--
+  ============================================================================
+  福建 LNG 接收站设备缺陷管理系统 · 顶部看板重设计预览（静态高保真稿 / V5.31.0）
+  ----------------------------------------------------------------------------
+  设计研究来源（2025 年检索）：
+  1. Ant Design《数据可视化页设计规范》
+     https://ant-design.antgroup.com/docs/spec/visualization-page-cn
+     决策依据：概览第一、突出重点；一张卡片一个主题，相关性高的指标组合在同一卡片；
+     信息粒度「指标卡和排行榜 > 图表 > 明细」；单屏核心模块控制在 5–9 个。
+  2. AntV《统计图表卡片设计规范》
+     https://antv.antgroup.com/en/specification/graph/card/
+     决策依据：卡片标题为必选元素；按信息优先级做响应式裁剪（Constant 强制显示）。
+  3. Bold BI《10 Dashboard Design Best Practices》
+     https://www.boldbi.com/blog/10-dashboard-design-best-practices/
+     决策依据：KPI 置于左上、相关指标成组、统一栅格对齐与留白；核心色控制在 4–6 个；
+     统一字号层级（标签 / 数值 / 标题）。
+  另参考 Linear《How we redesigned the Linear UI》
+     https://linear.app/blog/how-we-redesigned-the-linear-ui
+     决策依据：降低视觉噪音、hairline 细边框、严格对齐基线与信息密度。
+  ----------------------------------------------------------------------------
+  核心设计决策（针对现网「宽表格 + 右侧游离稀疏小柱列 + 三张巨大空榜」的问题）：
+  A. 废弃通栏宽表与无归属的独立小柱列，改为 3 张分组卡片（剩余缺陷 / 新增情况 /
+     消缺情况），组内 2×2 metric tile；每个 tile 为「标签 → 28px 数值 → 同刻度
+     迷你柱」的纵向单元，柱与指标一一绑定，彻底消除怪异横向留白。
+  B. 大量 0 值不画断柱：全组共用峰值刻度与统一基线，0 值渲染为 2px 圆角「零值
+     短桩」，数值降为三级灰、图标降透明度，形成有节奏的、刻意的克制空态。
+  C. 每组仅「组内最大值」做重点强调：浅色语义底 + 同色描边 + 语义色大数字 +
+     满高柱；语义色固定映射：Ⅰ类=红 / 土建=琥珀 / Ⅱ类=蓝 / 消防=紫，
+     新增=琥珀系、消缺=青系，避免旧版按列循环红绿橙紫的无意义着色。
+  D. 龙虎榜取消廉价的红/绿/橙/紫渐变标题条，改为白底 hairline 卡片 + 浅色图标
+     徽标 + 周期胶囊；三张空榜使用统一的 64px 骨架榜 SVG 紧凑插画 + 双行文案；
+     数据卡采用低饱和金 / 银 / 铜名次徽章、专业名、tabular 数值与克制比例条。
+  E. 8pt 间距节奏（4/8/12/16/24/32），圆角 10–14px，边框 #e6eaf2，极轻分层
+     阴影；数字 font-variant-numeric: tabular-nums；基准宽 1440，
+     ≤1100 指标组堆叠 / 榜单 2 列，≤900 组内 2 列，≤640 全部单列；
+     并适配 :focus-visible 与 prefers-reduced-motion。
+  说明：本文件为纯静态风格确认稿，所有数值取自现网真实快照，无任何外部依赖，
+  可直接 file:// 双击离线打开。
+  ============================================================================
+-->
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>福建LNG接收站设备缺陷管理系统 · 看板重设计预览 V5.31.0</title>
+<style>
+  /* ============================================================
+     Design Tokens
+     ============================================================ */
+  :root{
+    --bg:#f4f6fa;
+    --surface:#ffffff;
+    --border:#e6eaf2;
+    --border-soft:#edf0f6;
+    --line:#eef1f7;
+
+    --ink:#1e2a3b;
+    --ink-2:#5b6b7e;
+    --ink-3:#94a3b8;
+    --ink-4:#b6c2d2;
+
+    --blue:#2f6df6;
+    --blue-hov:#2860e0;
+    --blue-bg:#eaf1fe;
+    --blue-line:#d3e2fd;
+
+    --teal:#0e9c8a;
+    --teal-bg:#e3f4f1;
+    --teal-line:#c6e7e1;
+
+    --amber:#cf7c12;
+    --amber-bg:#faf0dd;
+    --amber-line:#f0ddba;
+
+    --red:#d94a56;
+    --red-bg:#fcecee;
+    --red-line:#f3ccd3;
+
+    --purple:#6a5bf0;
+    --purple-bg:#efecfd;
+    --purple-line:#dcd6fb;
+
+    --gold:#9a7420;
+    --gold-bg:#f7ecd2;
+    --gold-line:#e7d3a0;
+    --gold-bar:#d2ab58;
+
+    --silver:#5b6b7e;
+    --silver-bg:#edf1f6;
+    --silver-line:#d7dfe9;
+    --silver-bar:#9dafc4;
+
+    --bronze:#96562f;
+    --bronze-bg:#f5e5d9;
+    --bronze-line:#e6c8b3;
+    --bronze-bar:#c58d64;
+
+    --r-card:14px;
+    --r-tile:10px;
+    --r-btn:9px;
+
+    --sh-xs:0 1px 2px rgba(20,33,61,.04);
+    --sh-sm:0 1px 3px rgba(20,33,61,.06), 0 1px 2px rgba(20,33,61,.04);
+    --sh-hover:0 14px 30px -16px rgba(23,37,68,.24), 0 2px 6px rgba(23,37,68,.05);
+
+    --font:"Inter","SF Pro Text",-apple-system,BlinkMacSystemFont,"Segoe UI",
+           "PingFang SC","Hiragino Sans GB","Microsoft YaHei","Helvetica Neue",Arial,sans-serif;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  html{-webkit-text-size-adjust:100%;}
+  body{
+    font-family:var(--font);
+    background:var(--bg);
+    color:var(--ink);
+    font-size:14px;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    text-rendering:optimizeLegibility;
+  }
+  h1,h2,h3,p{margin:0;}
+  button{font-family:inherit;}
+  ::selection{background:rgba(47,109,246,.16);}
+  :focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:6px;}
+
+  .num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1;}
+
+  /* ============================================================
+     Top Application Bar（静态）
+     ============================================================ */
+  .appbar{
+    position:sticky;top:0;z-index:50;
+    background:rgba(255,255,255,.9);
+    -webkit-backdrop-filter:saturate(180%) blur(12px);
+    backdrop-filter:saturate(180%) blur(12px);
+    border-bottom:1px solid var(--border);
+  }
+  .appbar-in{
+    max-width:1440px;margin:0 auto;height:60px;padding:0 32px;
+    display:flex;align-items:center;gap:12px;
+  }
+  .icon-btn{
+    width:36px;height:36px;flex:none;
+    border-radius:var(--r-btn);border:1px solid transparent;
+    background:transparent;color:#3d4c63;cursor:pointer;
+    display:grid;place-items:center;
+    transition:background .18s ease,color .18s ease;
+  }
+  .icon-btn svg{width:19px;height:19px;}
+  .icon-btn:hover{background:#f1f4f9;color:var(--ink);}
+
+  .brand-mark{
+    width:32px;height:32px;flex:none;border-radius:9px;
+    background:var(--blue);
+    display:grid;place-items:center;
+    box-shadow:0 3px 8px -2px rgba(47,109,246,.45), inset 0 1px 0 rgba(255,255,255,.22);
+  }
+  .brand-mark svg{width:17px;height:17px;}
+
+  .brand-title{
+    font-size:18px;font-weight:700;letter-spacing:.2px;color:var(--ink);
+    white-space:nowrap;
+  }
+  .ver-badge{
+    flex:none;
+    font-size:11px;font-weight:700;letter-spacing:.3px;
+    color:var(--blue);background:var(--blue-bg);
+    border:1px solid var(--blue-line);
+    padding:2px 7px;border-radius:6px;line-height:1.5;
+    font-variant-numeric:tabular-nums;
+  }
+  .sync{
+    display:inline-flex;align-items:center;gap:7px;
+    font-size:12px;color:var(--ink-3);white-space:nowrap;
+    margin-left:2px;
+  }
+  .sync-dot{
+    width:6px;height:6px;border-radius:50%;background:var(--teal);flex:none;
+    box-shadow:0 0 0 3px rgba(14,156,138,.14);
+  }
+
+  .app-actions{margin-left:auto;display:flex;align-items:center;gap:10px;}
+  .btn{
+    height:36px;padding:0 15px;border-radius:var(--r-btn);
+    font-size:13.5px;font-weight:600;letter-spacing:.2px;
+    display:inline-flex;align-items:center;gap:7px;
+    cursor:pointer;border:1px solid transparent;white-space:nowrap;
+    transition:background .18s ease,border-color .18s ease,color .18s ease,
+               box-shadow .18s ease,transform .18s ease;
+  }
+  .btn svg{width:15px;height:15px;flex:none;}
+  .btn:active{transform:translateY(0) !important;}
+  .btn-primary{background:var(--blue);color:#fff;box-shadow:0 1px 2px rgba(47,109,246,.28);}
+  .btn-primary:hover{background:var(--blue-hov);transform:translateY(-1px);
+    box-shadow:0 5px 12px -3px rgba(47,109,246,.45);}
+  .btn-light{background:var(--blue-bg);color:var(--blue);}
+  .btn-light:hover{background:#dde8fd;transform:translateY(-1px);}
+  .btn-ghost{background:#fff;border-color:#dbe1ec;color:#46566c;}
+  .btn-ghost:hover{border-color:#c2cde0;background:#f8fafd;transform:translateY(-1px);}
+
+  .search{position:relative;display:block;}
+  .search > svg{
+    position:absolute;left:11px;top:50%;transform:translateY(-50%);
+    width:15px;height:15px;color:var(--ink-3);pointer-events:none;
+  }
+  .search input{
+    width:230px;height:36px;border-radius:var(--r-btn);
+    border:1px solid var(--border);background:#f7f9fc;
+    padding:0 12px 0 34px;font-size:13px;color:var(--ink);
+    font-family:inherit;
+    transition:border-color .18s ease,background .18s ease,box-shadow .18s ease,width .2s ease;
+  }
+  .search input::placeholder{color:var(--ink-3);}
+  .search input:hover{border-color:#d4dce9;background:#fff;}
+  .search input:focus{
+    outline:none;border-color:var(--blue);background:#fff;
+    box-shadow:0 0 0 3px rgba(47,109,246,.12);
+  }
+
+  /* ============================================================
+     Page scaffold
+     ============================================================ */
+  .wrap{max-width:1440px;margin:0 auto;padding:24px 32px 32px;}
+
+  .sec-head{display:flex;align-items:center;gap:10px;margin:24px 0 16px;}
+  .sec-head:first-child{margin-top:0;}
+  .sec-bar{width:4px;height:18px;border-radius:2px;background:var(--blue);flex:none;}
+  .sec-title{font-size:18px;font-weight:700;letter-spacing:.3px;color:var(--ink);}
+  .sec-sub{font-size:12.5px;color:var(--ink-3);margin-left:2px;letter-spacing:.2px;}
+  .sec-hint{
+    margin-left:auto;display:inline-flex;align-items:center;gap:6px;
+    font-size:12px;color:var(--ink-3);white-space:nowrap;
+  }
+  .sec-hint svg{width:13.5px;height:13.5px;flex:none;}
+
+  /* ============================================================
+     Section 1 · 关键指标：3 group cards × 2×2 metric tiles
+     ============================================================ */
+  .kpi-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;}
+
+  .group-card{
+    background:var(--surface);border:1px solid var(--border);
+    border-radius:var(--r-card);box-shadow:var(--sh-xs);
+    padding:16px;display:flex;flex-direction:column;min-width:0;
+    transition:transform .25s cubic-bezier(.22,1,.36,1),
+               box-shadow .25s ease,border-color .25s ease;
+    animation:fade-up .65s cubic-bezier(.22,1,.36,1) both;
+  }
+  .kpi-grid .group-card:nth-child(2){animation-delay:.08s;}
+  .kpi-grid .group-card:nth-child(3){animation-delay:.16s;}
+  .group-card:hover{
+    transform:translateY(-2px);box-shadow:var(--sh-hover);border-color:#dce3ef;
+  }
+
+  .g-head{
+    display:flex;align-items:center;gap:11px;
+    padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--line);
+  }
+  .g-badge{
+    width:36px;height:36px;border-radius:10px;flex:none;
+    display:grid;place-items:center;
+  }
+  .g-badge svg{width:19px;height:19px;}
+  .g-badge.t-red{background:var(--red-bg);color:var(--red);}
+  .g-badge.t-amber{background:var(--amber-bg);color:var(--amber);}
+  .g-badge.t-teal{background:var(--teal-bg);color:var(--teal);}
+
+  .g-name{font-size:15px;font-weight:700;letter-spacing:.2px;line-height:1.3;}
+  .g-desc{font-size:11.5px;color:var(--ink-3);margin-top:1px;line-height:1.3;}
+
+  .g-total{margin-left:auto;text-align:right;flex:none;line-height:1.25;}
+  .g-total .t-lbl{display:block;font-size:11px;color:var(--ink-3);letter-spacing:.2px;}
+  .g-total .t-val{display:block;font-size:18px;font-weight:700;margin-top:2px;letter-spacing:-.2px;}
+
+  .tile-grid{
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:12px;flex:1;
+  }
+  .metric{
+    --accent:#9fb0c7;--accent-soft:#f1f5fa;--accent-line:#e2e9f3;
+    position:relative;min-width:0;
+    background:#f8fafd;border:1px solid var(--border-soft);
+    border-radius:var(--r-tile);
+    padding:12px 14px 10px;
+    display:flex;flex-direction:column;
+    transition:transform .22s cubic-bezier(.22,1,.36,1),
+               box-shadow .22s ease,background .22s ease,border-color .22s ease;
+  }
+  .metric:hover{
+    transform:translateY(-2px);
+    background:#fff;border-color:var(--accent-line);
+    box-shadow:0 10px 20px -14px rgba(23,37,68,.28);
+  }
+  .metric.is-max{background:var(--accent-soft);border-color:var(--accent-line);}
+  .metric.is-max:hover{background:var(--accent-soft);}
+
+  .m-top{display:flex;align-items:center;gap:6px;}
+  .m-label{
+    font-size:13px;font-weight:500;color:var(--ink-2);letter-spacing:.1px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .m-ico{
+    margin-left:auto;width:15px;height:15px;flex:none;
+    color:var(--accent);opacity:.7;
+    transition:opacity .2s ease;
+  }
+  .metric:hover .m-ico{opacity:1;}
+  .metric.is-zero .m-ico{opacity:.42;}
+
+  .m-value{
+    font-size:28px;font-weight:700;line-height:1.15;letter-spacing:-.4px;
+    color:var(--ink);margin-top:5px;
+  }
+  .metric.is-max .m-value{color:var(--accent);}
+  .metric.is-zero .m-value{color:var(--ink-3);font-weight:600;}
+
+  /* Mini bar —— 全组共用峰值刻度（viewBox 高 36，基线 y=33，满高柱 h=28） */
+  .m-chart{display:block;width:100%;height:36px;margin-top:2px;overflow:visible;}
+  .b-base{stroke:#e6ecf5;stroke-width:1;vector-effect:non-scaling-stroke;}
+  .b-track{fill:var(--accent);opacity:.09;}
+  .b-fill{
+    fill:var(--accent);
+    transform-box:fill-box;transform-origin:50% 100%;
+    animation:bar-grow .85s cubic-bezier(.22,1,.36,1) both;
+  }
+  .metric:not(.is-max):not(.is-zero) .b-fill{fill-opacity:.52;}
+  .metric.is-zero .b-track{fill:#edf1f8;opacity:1;}
+  .metric.is-zero .b-fill{fill:#d7dfeb;}
+  .tile-grid .metric:nth-child(1) .b-fill{animation-delay:.14s;}
+  .tile-grid .metric:nth-child(2) .b-fill{animation-delay:.21s;}
+  .tile-grid .metric:nth-child(3) .b-fill{animation-delay:.28s;}
+  .tile-grid .metric:nth-child(4) .b-fill{animation-delay:.35s;}
+  .metric:not(.is-max):not(.is-zero):hover .b-fill{fill-opacity:1;}
+  .metric.is-zero:hover .b-fill{fill:#c8d2e2;}
+  .metric.is-zero:hover .m-ico{opacity:.8;}
+
+  @keyframes bar-grow{from{transform:scaleY(0);}to{transform:scaleY(1);}}
+
+  /* ============================================================
+     Section 2 · 消缺龙虎榜：4 ranking cards
+     ============================================================ */
+  .board-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;}
+
+  .rank-card{
+    background:var(--surface);border:1px solid var(--border);
+    border-radius:var(--r-card);box-shadow:var(--sh-xs);
+    display:flex;flex-direction:column;min-width:0;overflow:hidden;
+    transition:transform .25s cubic-bezier(.22,1,.36,1),
+               box-shadow .25s ease,border-color .25s ease;
+    animation:fade-up .65s cubic-bezier(.22,1,.36,1) both;
+  }
+  .board-grid .rank-card:nth-child(2){animation-delay:.06s;}
+  .board-grid .rank-card:nth-child(3){animation-delay:.12s;}
+  .board-grid .rank-card:nth-child(4){animation-delay:.18s;}
+  .rank-card:hover{
+    transform:translateY(-2px);box-shadow:var(--sh-hover);border-color:#dce3ef;
+  }
+
+  .r-head{
+    display:flex;align-items:center;gap:10px;
+    padding:13px 16px 12px;border-bottom:1px solid var(--line);
+  }
+  .r-badge{
+    width:30px;height:30px;border-radius:8px;flex:none;
+    display:grid;place-items:center;
+  }
+  .r-badge svg{width:16px;height:16px;}
+  .r-badge.t-red{background:var(--red-bg);color:var(--red);}
+  .r-badge.t-teal{background:var(--teal-bg);color:var(--teal);}
+  .r-badge.t-amber{background:var(--amber-bg);color:var(--amber);}
+  .r-badge.t-purple{background:var(--purple-bg);color:var(--purple);}
+  .r-title{font-size:14px;font-weight:700;letter-spacing:.2px;color:var(--ink);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .r-period{
+    margin-left:auto;flex:none;
+    font-size:11px;font-weight:500;color:var(--ink-3);
+    background:#f2f5fa;border:1px solid #e8edf6;
+    padding:2px 8px;border-radius:999px;letter-spacing:.3px;
+  }
+
+  .r-body{flex:1;display:flex;flex-direction:column;padding:12px 12px 4px;}
+
+  /* Empty state —— compact skeleton illustration */
+  .empty{
+    flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:8px;padding:14px 16px 16px;text-align:center;
+  }
+  .e-ill{width:88px;height:58px;flex:none;}
+  .e-title{font-size:13px;font-weight:600;color:#76869d;letter-spacing:.4px;}
+  .e-sub{font-size:11.5px;color:var(--ink-4);margin-top:-3px;letter-spacing:.1px;}
+
+  /* Rank rows */
+  .rank-row{
+    border:1px solid var(--border-soft);background:#f8fafd;
+    border-radius:var(--r-tile);
+    padding:10px 12px 10px;margin-bottom:8px;
+    transition:background .2s ease,border-color .2s ease,box-shadow .2s ease,transform .2s ease;
+  }
+  .rank-row:last-child{margin-bottom:4px;}
+  .rank-row:hover{
+    background:#fff;border-color:#d8e1ef;box-shadow:var(--sh-sm);transform:translateY(-1px);
+  }
+  .rank-row.first{background:#fbf7ec;border-color:#f0e3c2;}
+  .rank-row.first:hover{background:#fdf9ef;border-color:#e9d6a8;}
+
+  .rr-line{display:flex;align-items:center;gap:10px;}
+  .medal{
+    width:24px;height:24px;border-radius:50%;flex:none;
+    display:grid;place-items:center;
+    font-size:12px;font-weight:800;line-height:1;
+    border:1px solid transparent;
+  }
+  .medal.g1{background:var(--gold-bg);color:var(--gold);border-color:var(--gold-line);}
+  .medal.g2{background:var(--silver-bg);color:var(--silver);border-color:var(--silver-line);}
+  .medal.g3{background:var(--bronze-bg);color:var(--bronze);border-color:var(--bronze-line);}
+  .rr-name{font-size:14px;font-weight:600;color:var(--ink);letter-spacing:.3px;}
+  .rr-val{margin-left:auto;font-size:18px;font-weight:700;letter-spacing:-.3px;color:var(--ink);
+    display:inline-flex;align-items:baseline;}
+  .rr-unit{font-size:11px;font-weight:500;color:var(--ink-3);margin-left:3px;letter-spacing:0;}
+
+  .rr-track{height:4px;border-radius:99px;background:#edf1f7;margin-top:9px;overflow:hidden;}
+  .rr-fill{
+    display:block;height:100%;border-radius:99px;width:0;
+    animation:fill-x .9s cubic-bezier(.22,1,.36,1) both;
+  }
+  .rr-fill.f-gold{background:var(--gold-bar);}
+  .rr-fill.f-silver{background:var(--silver-bar);}
+  .rr-fill.f-bronze{background:var(--bronze-bar);}
+  .rank-row:nth-child(1) .rr-fill{animation-delay:.28s;}
+  .rank-row:nth-child(2) .rr-fill{animation-delay:.38s;}
+  .rank-row:nth-child(3) .rr-fill{animation-delay:.48s;}
+  @keyframes fill-x{from{width:0;}to{width:var(--w);}}
+
+  .r-foot{
+    display:flex;align-items:center;gap:6px;
+    padding:8px 16px 13px;font-size:11.5px;color:var(--ink-3);letter-spacing:.1px;
+  }
+  .r-foot svg{width:13px;height:13px;flex:none;color:var(--ink-4);}
+
+  /* ============================================================
+     Footer
+     ============================================================ */
+  .page-foot{
+    display:flex;align-items:center;justify-content:center;gap:8px;
+    margin-top:28px;padding-top:16px;border-top:1px solid var(--border);
+    font-size:12px;color:var(--ink-3);text-align:center;line-height:1.7;
+  }
+  .page-foot .f-dot{width:5px;height:5px;border-radius:50%;background:var(--ink-4);flex:none;}
+
+  @keyframes fade-up{from{opacity:0;}to{opacity:1;}}
+
+  /* ============================================================
+     Responsive —— 基准 1440
+     ============================================================ */
+  @media (max-width:1200px){
+    .sync{display:none;}
+    .search input{width:190px;}
+  }
+  @media (max-width:1100px){
+    .appbar-in{padding:0 20px;}
+    .wrap{padding:20px 20px 28px;}
+    .kpi-grid{grid-template-columns:1fr;}
+    .tile-grid{grid-template-columns:repeat(4,minmax(0,1fr));}
+    /* 堆叠后 tile 变宽，锁住微型柱图宽度，避免横向拉伸变胖 */
+    .m-chart{max-width:150px;}
+    .board-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+    .sec-hint{display:none;}
+  }
+  @media (max-width:900px){
+    /* 应用栏换两行：品牌行 + 操作/搜索行，防止中等窄宽溢出 */
+    .appbar-in{height:auto;flex-wrap:wrap;padding:10px 16px;column-gap:12px;row-gap:10px;}
+    .app-actions{width:100%;margin-left:0;gap:8px;}
+    .search{flex:1 1 auto;min-width:150px;}
+    .search input{width:100%;}
+    .tile-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+    .sec-sub{display:none;}
+  }
+  @media (max-width:640px){
+    .brand-title{font-size:16.5px;}
+    .app-actions{flex-wrap:wrap;}
+    .app-actions .btn{flex:0 0 auto;}
+    .search{order:5;flex:1 1 100%;}
+    .wrap{padding:16px 14px 24px;}
+    .sec-head{margin:20px 0 12px;}
+    .tile-grid{grid-template-columns:1fr;}
+    .m-chart{max-width:168px;}
+    .board-grid{grid-template-columns:1fr;}
+    .page-foot{flex-wrap:wrap;}
+  }
+
+  /* ============================================================
+     Reduced motion
+     ============================================================ */
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{
+      animation-duration:.001ms !important;
+      animation-delay:0ms !important;
+      animation-iteration-count:1 !important;
+      transition-duration:.001ms !important;
+      scroll-behavior:auto !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+<!-- ===================== Top App Bar ===================== -->
+<header class="appbar">
+  <div class="appbar-in">
+    <button class="icon-btn" type="button" aria-label="展开导航" title="展开导航">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 7h16M4 12h16M4 17h16"/>
+      </svg>
+    </button>
+
+    <span class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none">
+        <path fill="#ffffff" d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>
+      </svg>
+    </span>
+
+    <h1 class="brand-title">福建LNG接收站设备缺陷管理系统</h1>
+    <span class="ver-badge">V5.31.0</span>
+    <span class="sync">
+      <span class="sync-dot" aria-hidden="true"></span>
+      数据同步于 09:24:16
+    </span>
+
+    <div class="app-actions">
+      <button class="btn btn-primary" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 16V4m0 0L8 8m4-4 4 4"/>
+          <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>
+        </svg>
+        导入
+      </button>
+      <button class="btn btn-light" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 4v12m0 0 4-4m-4 4-4-4"/>
+          <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>
+        </svg>
+        导出
+      </button>
+      <button class="btn btn-ghost" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+          <path d="M3 3v5h5"/>
+        </svg>
+        重置
+      </button>
+      <label class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"/>
+          <path d="m20 20-3.2-3.2"/>
+        </svg>
+        <input type="text" placeholder="搜索缺陷编号 / 描述" aria-label="搜索缺陷">
+      </label>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ===================== 区块一 · 关键指标 ===================== -->
+  <div class="sec-head">
+    <span class="sec-bar" aria-hidden="true"></span>
+    <h2 class="sec-title">关键指标</h2>
+    <span class="sec-sub">剩余存量 · 新增流量 · 消缺流量</span>
+    <span class="sec-hint">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="9"/>
+        <path d="M12 11v5M12 7.5h.01"/>
+      </svg>
+      组内微型柱共用峰值刻度，0 值以基线短柱呈现
+    </span>
+  </div>
+
+  <section class="kpi-grid" aria-label="关键指标分组">
+
+    <!-- ---------- 分组 1：剩余缺陷 ---------- -->
+    <article class="group-card">
+      <div class="g-head">
+        <span class="g-badge t-red" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+               stroke-linecap="round" stroke-linejoin="round">
+            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
+            <path d="M12 9v4"/>
+            <path d="M12 17h.01"/>
+          </svg>
+        </span>
+        <div>
+          <h3 class="g-name">剩余缺陷</h3>
+          <div class="g-desc">四类存量构成</div>
+        </div>
+        <div class="g-total">
+          <span class="t-lbl">四类合计</span>
+          <span class="t-val num" style="color:var(--red)" data-count="177">177</span>
+        </div>
+      </div>
+
+      <div class="tile-grid">
+        <!-- 剩余Ⅰ类 115（组内最大） -->
+        <div class="metric is-max" style="--accent:#d94a56;--accent-soft:#fcecee;--accent-line:#f3ccd3;"
+             title="剩余Ⅰ类 115，占剩余四类合计的 65.0%（115 / 177）">
+          <div class="m-top">
+            <span class="m-label">剩余Ⅰ类</span>
+            <svg class="m-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M7.86 2h8.28L22 7.86v8.28L16.14 22H7.86L2 16.14V7.86z"/>
+              <path d="M12 8v4"/>
+              <path d="M12 16h.01"/>
+            </svg>
+          </div>
+          <div class="m-value num" data-count="115">115</div>
+          <svg class="m-chart" viewBox="0 0 120 36" preserveAspectRatio="none" aria-hidden="true">
+            <line class="b-base" x1="0" y1="33" x2="120" y2="33"/>
+            <rect class="b-track" x="2" y="5" width="22" height="28" rx="3"/>
+            <rect class="b-fill" x="2" y="5" width="22" height="28" rx="3"/>
+          </svg>
+        </div>
+
+        <!-- 剩余土建类 45 -->
+        <div class="metric" style="--accent:#cf7c12;--accent-soft:#faf0dd;--accent-line:#f0ddba;"
+             title="剩余土建类 45，占剩余四类合计的 25.4%（45 / 177）">
+          <div class="m-top">
+            <span class="m-label">剩余土建类</span>
+            <svg class="m-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 21h18"/>
+              <rect x="5" y="3" width="14" height="18" rx="1.5"/>
+              <path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2"/>
+            </svg>
+          </div>
+          <div class="m-value num" data-count="45">45</div>
+          <svg class="m-chart" viewBox="0 0 120 36" preserveAspectRatio="none" aria-hidden="true">
+            <line class="b-base" x1="0" y1="33" x2="120" y2="33"/>
+            <rect class="b-track" x="2" y="5" width="22" height="28" rx="3"/>
+            <rect class="b-fill" x="2" y="22" width="22" height="11" rx="3"/>
+          </svg>
+        </div>
+
+        <!-- 剩余Ⅱ类 17 -->
+        <div class="metric" style="--accent:#2f6df6;--accent-soft:#eaf1fe;--accent-line:#d2e2fd;"
+             title="剩余Ⅱ类 17，占剩余四类合计的 9.6%（17 / 177）">
+          <div class="m-top">
+            <span class="m-label">剩余Ⅱ类</span>
+            <svg class="m-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 11.5V5a2 2 0 0 1 2-2h6.5a2 2 0 0 1 1.4.6l8 8a2 2 0 0 1 0 2.8l-6.5 6.5a2 2 0 0 1-2.8 0l-8-8A2 2 0 0 1 3 11.5Z"/>
+              <circle cx="7.5" cy="7.5" r="1.2"/>
+            </svg>
+          </div>
+          <div class="m-value num" data-count="17">17</div>
+          <svg class="m-chart" viewBox="0 0 120 36" preserveAspectRatio="none" aria-hidden="true">
+            <line class="b-base" x1="0" y1="33" x2="120" y2="33"/>
+            <rect class="b-track" x="2" y="5" width="22" height="28" rx="3"/>
+            <rect class="b-fill" x="2" y="28" width="22" height="5" rx="2.5"/>
+          </svg>
+        </div>
+
+        <!-- 剩余消防类 0 -->
+        <div class="metric is-zero" style="--accent:#6a5bf0;--accent-soft:#efecfd;--accent-line:#dcd6fb;"
+             title="剩余消防类 0">
+          <div class="m-top">
+            <span class="m-label">剩余消防类</span>
+            <svg class="m-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>
+            </svg>
+          </div>
+          <div class="m-value num" data-count="0">0</div>
+          <svg class="m-chart" viewBox="0 0 120 36" preserveAspectRatio="none" aria-hidden="true">
+            <line class="b-base" x1="0" y1="33" x2="120" y2="33"/>
+            <rect class="b-track" x="2" y="5" width="22" height="28" rx="3"/>
+            <rect class="b-fill" x="2" y="31" width="22" height="2" rx="1"/>
+          </svg>
+        </div>
+      </div>
+    </article>
+
+    <!-- ---------- 分组 2：新增情况 ---------- -->
+    <article class="group-card">
+      <div class="g-head">
+        <span class="g-badge t-amber" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+               stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M12 8v8M8 12h8"/>
+          </svg>
+        </span>
+        <div>
+          <h3 class="g-name">新增情况</h3>
+          <div class="g-desc">日 / 周 / 月 / 年累计窗口</div>
+        </div>
+        <div class="g-total">
+          <span class="t-lbl">今年累计</span>
+          <span class="t-val num" style="color:var(--amber)" data-count="347">347</span>
+        </div>
+      </div>
+
+      <div class="tile-grid">
+        <!-- 昨日新增 0 -->
+        <div class="metric is-zero" style="--accent:#cf7c12;--accent-soft:#faf0dd;--accent-line:#f0ddba;"
+             title="昨日新增 0">
+          <div class="m-top">
+            <span class="m-label">昨日新增</span>
+            <svg class="m-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"/>
+              <path d="M12 7v5l3.5 2"/>
+            </svg>
+          </div>
+          <div class="m-value num" data-count="0">0</div>
+          <svg class="m-chart" viewBox="0 0 120 36" preserveAspectRatio="none" aria-hidden="true">
+            <line class="b-base" x1="0" y1="33" x2="120" y2="33"/>
+            <rect class="b-track" x="2" y="5" width="22" height="28" rx="3"/>
+            <rect class="b-fill" x="2" y="31" width="22" height="2" rx="1"/>
+          </svg>
+        </div>
+
+        <!-- 本周新增 0 -->
+        <div class="metric is-zero" style="--accent:#cf7c12;--accent-soft:#faf0dd;--accent-line:#f0ddba;"
+             title="本周新增 0">
+          <div class="m-top">
+            <span class="m-label">本周新增</span>
+            <svg class="m-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="16" rx="2"/>
+              <path d="M3 9.5h18M8 3v4M16 3v4"/>
+              <path d="M8 13.5h.01M12 13.5h.01M16 13.5h.01M8 17h.01M12 17h.01M16 17h.01"/>
+            </svg>
+          </div>
+          <div class="m-value num" data-count="0">0</div>
+          <svg class="m-chart" viewBox="0 0 120 36" preserveAspectRatio="none" aria-hidden="true">
+            <line class="b-base" x1="0" y1="33" x2="120" y2="33"/>
+            <rect class="b-track" x="2" y="5" width="22" height="28" rx="3"/>
+            <rect class="b-fill" x="2" y="31" width="22" height="2" rx="1"/>
+          </svg>
+        </div>
+
+        <!-- 本月新增 0 -->
+        <div class="metric is-zero" style="--accent:#cf7c12;--accent-soft:#faf0dd;--accent-line:#f0ddba;"
+             title="本月新增 0">
+          <div class="m-top">
+            <span class="m-label">本月新增</span>
+            <svg class="m-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="16" rx="2"/>
+              <path d="M3 9.5h18M8 3v4M16 3v4"/>
+              <rect x="7.6" y="12.2" width="3.4" height="3.4" rx="1" fill="currentColor" stroke="none"/>
+              <path d="M13.4 13.8h3M8 17.2h8"/>
+            </svg>
+          </div>
+          <div class="m-value num" data-count="0">0</div>
+          <svg class="m-chart" viewBox="0 0 120 36" preserveAspectRatio="none" aria-hidden="true">
+            <line class="b-base" x1="0" y1="33" x2="120" y2="33"/>
+            <rect class="b-track" x="2" y="5" width="22" height="28" rx="3"/>
+            <rect class="b-fill" x="2" y="31" width="22" height="2" rx="1"/>
+          </svg>
+        </div>
+
+        <!-- 今年新增 347（组内最大） -->
+        <div class="metric is-max" style="--accent:#cf7c12;--accent-soft:#faf0dd;--accent-line:#f0ddba;"
+             title="今年新增 347">
+          <div class="m-top">
+            <span class="m-label">今年新增</span>
+            <svg class="m-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>
+            </svg>
+          </div>
+          <div class="m-value num" data-count="347">347</div>
+          <svg class="m-chart" viewBox="0 0 120 36" preserveAspectRatio="none" aria-hidden="true">
+            <line class="b-base" x1="0" y1="33" x2="120" y2="33"/>
+            <rect class="b-track" x="2" y="5" width="22" height="28" rx="3"/>
+            <rect class="b-fill" x="2" y="5" width="22" height="28" rx="3"/>
+          </svg>
+        </div>
+      </div>
+    </article>
+
+    <!-- ---------- 分组 3：消缺情况 ---------- -->
+    <article class="group-card">
+      <div class="g-head">
+        <span class="g-badge t-teal" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+               stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="m8.5 12.2 2.4 2.4 4.6-5"/>
+          </svg>
+        </span>
+        <div>
+          <h3 class="g-name">消缺情况</h3>
+          <div class="g-desc">按消缺完成日期统计</div>
+        </div>
+        <div class="g-total">
+          <span class="t-lbl">今年累计</span>
+          <span class="t-val num" style="color:var(--teal)" data-count="216">216</span>
+        </div>
+      </div>
+
+      <div class="tile-grid">
+        <!-- 昨日消缺数 0 -->
+        <div class="metric is-zero" style="--accent:#0e9c8a;--accent-soft:#e3f4f1;--accent-line:#c6e7e1;"
+             title="昨日消缺数 0">
+          <div class="m-top">
+            <span class="m-label">昨日消缺数</span>
+            <svg class="m-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"/>
+              <path d="m9 12 2 2 4-4.5"/>
+            </svg>
+          </div>
+          <div class="m-value num" data-count="0">0</div>
+          <svg class="m-chart" viewBox="0 0 120 36" preserveAspectRatio="none" aria-hidden="true">
+            <line class="b-base" x1="0" y1="33" x2="120" y2="33"/>
+            <rect class="b-track" x="2" y="5" width="22" height="28" rx="3"/>
+            <rect class="b-fill" x="2" y="31" width="22" height="2" rx="1"/>
+          </svg>
+        </div>
+
+        <!-- 本周消缺数 0 -->
+        <div class="metric is-zero" style="--accent:#0e9c8a;--accent-soft:#e3f4f1;--accent-line:#c6e7e1;"
+             title="本周消缺数 0">
+          <div class="m-top">
+            <span class="m-label">本周消缺数</span>
+            <svg class="m-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="16" rx="2"/>
+              <path d="M3 9.5h18M8 3v4M16 3v4"/>
+              <path d="m9 15 2 2 4-4"/>
+            </svg>
+          </div>
+          <div class="m-value num" data-count="0">0</div>
+          <svg class="m-chart" viewBox="0 0 120 36" preserveAspectRatio="none" aria-hidden="true">
+            <line class="b-base" x1="0" y1="33" x2="120" y2="33"/>
+            <rect class="b-track" x="2" y="5" width="22" height="28" rx="3"/>
+            <rect class="b-fill" x="2" y="31" width="22" height="2" rx="1"/>
+          </svg>
+        </div>
+
+        <!-- 本月消缺数 0 -->
+        <div class="metric is-zero" style="--accent:#0e9c8a;--accent-soft:#e3f4f1;--accent-line:#c6e7e1;"
+             title="本月消缺数 0">
+          <div class="m-top">
+            <span class="m-label">本月消缺数</span>
+            <svg class="m-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="5" y="4" width="14" height="17" rx="2"/>
+              <path d="M9 4a3 3 0 0 1 6 0"/>
+              <path d="m9 14 2 2 4-4"/>
+            </svg>
+          </div>
+          <div class="m-value num" data-count="0">0</div>
+          <svg class="m-chart" viewBox="0 0 120 36" preserveAspectRatio="none" aria-hidden="true">
+            <line class="b-base" x1="0" y1="33" x2="120" y2="33"/>
+            <rect class="b-track" x="2" y="5" width="22" height="28" rx="3"/>
+            <rect class="b-fill" x="2" y="31" width="22" height="2" rx="1"/>
+          </svg>
+        </div>
+
+        <!-- 今年消缺数 216（组内最大） -->
+        <div class="metric is-max" style="--accent:#0e9c8a;--accent-soft:#e3f4f1;--accent-line:#c6e7e1;"
+             title="今年消缺数 216">
+          <div class="m-top">
+            <span class="m-label">今年消缺数</span>
+            <svg class="m-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z"/>
+              <path d="M7 6H4.5A1.5 1.5 0 0 0 3 7.5C3 9.4 4.6 11 6.5 11M17 6h2.5A1.5 1.5 0 0 1 21 7.5C21 9.4 19.4 11 17.5 11"/>
+            </svg>
+          </div>
+          <div class="m-value num" data-count="216">216</div>
+          <svg class="m-chart" viewBox="0 0 120 36" preserveAspectRatio="none" aria-hidden="true">
+            <line class="b-base" x1="0" y1="33" x2="120" y2="33"/>
+            <rect class="b-track" x="2" y="5" width="22" height="28" rx="3"/>
+            <rect class="b-fill" x="2" y="5" width="22" height="28" rx="3"/>
+          </svg>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <!-- ===================== 区块二 · 消缺龙虎榜 ===================== -->
+  <div class="sec-head">
+    <span class="sec-bar" aria-hidden="true"></span>
+    <h2 class="sec-title">消缺龙虎榜</h2>
+    <span class="sec-sub">按专业统计已消缺完成记录</span>
+  </div>
+
+  <section class="board-grid" aria-label="消缺龙虎榜">
+
+    <!-- ---------- 昨日消缺第一（空态） ---------- -->
+    <article class="rank-card">
+      <div class="r-head">
+        <span class="r-badge t-red" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+               stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M12 7v5l3.5 2"/>
+          </svg>
+        </span>
+        <h3 class="r-title">昨日消缺第一</h3>
+        <span class="r-period">日榜</span>
+      </div>
+      <div class="r-body">
+        <div class="empty">
+          <svg class="e-ill" viewBox="0 0 96 64" fill="none" aria-hidden="true">
+            <rect x="10" y="5" width="76" height="54" rx="11" fill="#f6f9fd" stroke="#e1e9f4"/>
+            <circle cx="24" cy="21" r="5.5" fill="#e7eef8"/>
+            <rect x="34" y="17.5" width="26" height="7" rx="3.5" fill="#e2e9f5"/>
+            <rect x="66" y="17.5" width="12" height="7" rx="3.5" fill="#d8e2f1"/>
+            <circle cx="24" cy="36" r="5.5" fill="#edf2fa"/>
+            <rect x="34" y="32.5" width="30" height="7" rx="3.5" fill="#e8eef8"/>
+            <rect x="66" y="32.5" width="12" height="7" rx="3.5" fill="#e2e9f5"/>
+            <circle cx="24" cy="50" r="5.5" fill="#f2f6fc" stroke="#d8e1ef" stroke-dasharray="2 2"/>
+            <rect x="34" y="46.5" width="22" height="7" rx="3.5" fill="#eef3fa"/>
+            <rect x="66" y="46.5" width="12" height="7" rx="3.5" fill="#e8eef8"/>
+            <circle cx="74" cy="12" r="8" fill="#eaf1fe" stroke="#d4e3fd"/>
+            <circle cx="74" cy="12" r="3.6" stroke="#2f6df6" stroke-width="1.5"/>
+            <path d="M74 10.2V12l1.3.9" stroke="#2f6df6" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          <span class="e-title">暂无数据</span>
+          <span class="e-sub">该周期暂无消缺完成记录</span>
+        </div>
+      </div>
+      <div class="r-foot">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M12 11v5M12 7.5h.01"/>
+        </svg>
+        统计已消缺且有完成日期的记录
+      </div>
+    </article>
+
+    <!-- ---------- 本周消缺第一（空态） ---------- -->
+    <article class="rank-card">
+      <div class="r-head">
+        <span class="r-badge t-teal" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+               stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="5" width="18" height="16" rx="2"/>
+            <path d="M3 9.5h18M8 3v4M16 3v4"/>
+            <path d="m9 15 2 2 4-4"/>
+          </svg>
+        </span>
+        <h3 class="r-title">本周消缺第一</h3>
+        <span class="r-period">周榜</span>
+      </div>
+      <div class="r-body">
+        <div class="empty">
+          <svg class="e-ill" viewBox="0 0 96 64" fill="none" aria-hidden="true">
+            <rect x="10" y="5" width="76" height="54" rx="11" fill="#f6f9fd" stroke="#e1e9f4"/>
+            <circle cx="24" cy="21" r="5.5" fill="#e7eef8"/>
+            <rect x="34" y="17.5" width="26" height="7" rx="3.5" fill="#e2e9f5"/>
+            <rect x="66" y="17.5" width="12" height="7" rx="3.5" fill="#d8e2f1"/>
+            <circle cx="24" cy="36" r="5.5" fill="#edf2fa"/>
+            <rect x="34" y="32.5" width="30" height="7" rx="3.5" fill="#e8eef8"/>
+            <rect x="66" y="32.5" width="12" height="7" rx="3.5" fill="#e2e9f5"/>
+            <circle cx="24" cy="50" r="5.5" fill="#f2f6fc" stroke="#d8e1ef" stroke-dasharray="2 2"/>
+            <rect x="34" y="46.5" width="22" height="7" rx="3.5" fill="#eef3fa"/>
+            <rect x="66" y="46.5" width="12" height="7" rx="3.5" fill="#e8eef8"/>
+            <circle cx="74" cy="12" r="8" fill="#e3f4f1" stroke="#c3e6e0"/>
+            <path d="m70.6 12.1 2.3 2.3 4.6-4.8" stroke="#0e9c8a" stroke-width="1.7"
+                  stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span class="e-title">暂无数据</span>
+          <span class="e-sub">该周期暂无消缺完成记录</span>
+        </div>
+      </div>
+      <div class="r-foot">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M12 11v5M12 7.5h.01"/>
+        </svg>
+        统计已消缺且有完成日期的记录
+      </div>
+    </article>
+
+    <!-- ---------- 本月消缺前三（空态） ---------- -->
+    <article class="rank-card">
+      <div class="r-head">
+        <span class="r-badge t-amber" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+               stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>
+          </svg>
+        </span>
+        <h3 class="r-title">本月消缺前三</h3>
+        <span class="r-period">月榜</span>
+      </div>
+      <div class="r-body">
+        <div class="empty">
+          <svg class="e-ill" viewBox="0 0 96 64" fill="none" aria-hidden="true">
+            <rect x="10" y="5" width="76" height="54" rx="11" fill="#f6f9fd" stroke="#e1e9f4"/>
+            <circle cx="24" cy="21" r="5.5" fill="#e7eef8"/>
+            <rect x="34" y="17.5" width="26" height="7" rx="3.5" fill="#e2e9f5"/>
+            <rect x="66" y="17.5" width="12" height="7" rx="3.5" fill="#d8e2f1"/>
+            <circle cx="24" cy="36" r="5.5" fill="#edf2fa"/>
+            <rect x="34" y="32.5" width="30" height="7" rx="3.5" fill="#e8eef8"/>
+            <rect x="66" y="32.5" width="12" height="7" rx="3.5" fill="#e2e9f5"/>
+            <circle cx="24" cy="50" r="5.5" fill="#f2f6fc" stroke="#d8e1ef" stroke-dasharray="2 2"/>
+            <rect x="34" y="46.5" width="22" height="7" rx="3.5" fill="#eef3fa"/>
+            <rect x="66" y="46.5" width="12" height="7" rx="3.5" fill="#e8eef8"/>
+            <circle cx="74" cy="12" r="8" fill="#faf0dd" stroke="#efd9b2"/>
+            <path d="M70.4 15v-3.2M74 15V9.4M77.6 15v-2.1" stroke="#cf7c12" stroke-width="1.7"
+                  stroke-linecap="round"/>
+          </svg>
+          <span class="e-title">暂无数据</span>
+          <span class="e-sub">该周期暂无消缺完成记录</span>
+        </div>
+      </div>
+      <div class="r-foot">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M12 11v5M12 7.5h.01"/>
+        </svg>
+        统计已消缺且有完成日期的记录
+      </div>
+    </article>
+
+    <!-- ---------- 本年消缺前三（有数据） ---------- -->
+    <article class="rank-card">
+      <div class="r-head">
+        <span class="r-badge t-purple" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+               stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z"/>
+            <path d="M7 6H4.5A1.5 1.5 0 0 0 3 7.5C3 9.4 4.6 11 6.5 11M17 6h2.5A1.5 1.5 0 0 1 21 7.5C21 9.4 19.4 11 17.5 11"/>
+          </svg>
+        </span>
+        <h3 class="r-title">本年消缺前三</h3>
+        <span class="r-period">年榜</span>
+      </div>
+      <div class="r-body">
+
+        <div class="rank-row first" title="土建 · 本年消缺 59 项">
+          <div class="rr-line">
+            <span class="medal g1 num">1</span>
+            <span class="rr-name">土建</span>
+            <span class="rr-val">
+              <span class="num" data-count="59">59</span><span class="rr-unit">项</span>
+            </span>
+          </div>
+          <div class="rr-track"><span class="rr-fill f-gold" style="--w:100%"></span></div>
+        </div>
+
+        <div class="rank-row" title="机械 · 本年消缺 46 项">
+          <div class="rr-line">
+            <span class="medal g2 num">2</span>
+            <span class="rr-name">机械</span>
+            <span class="rr-val">
+              <span class="num" data-count="46">46</span><span class="rr-unit">项</span>
+            </span>
+          </div>
+          <div class="rr-track"><span class="rr-fill f-silver" style="--w:78%"></span></div>
+        </div>
+
+        <div class="rank-row" title="仪表 · 本年消缺 46 项">
+          <div class="rr-line">
+            <span class="medal g3 num">3</span>
+            <span class="rr-name">仪表</span>
+            <span class="rr-val">
+              <span class="num" data-count="46">46</span><span class="rr-unit">项</span>
+            </span>
+          </div>
+          <div class="rr-track"><span class="rr-fill f-bronze" style="--w:78%"></span></div>
+        </div>
+
+      </div>
+      <div class="r-foot">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M12 11v5M12 7.5h.01"/>
+        </svg>
+        统计已消缺且有完成日期的记录
+      </div>
+    </article>
+
+  </section>
+
+  <footer class="page-foot">
+    <span class="f-dot" aria-hidden="true"></span>
+    福建LNG接收站设备缺陷管理系统 · 顶部看板重设计预览（静态高保真稿，数值为现网真实数据快照）· V5.31.0
+  </footer>
+
+</main>
+
+<script>
+  /* 仅做数字入场动效；无 JS / 偏好减弱动态时直接呈现最终数值，不影响内容。 */
+  (function () {
+    try {
+      var reduce = window.matchMedia &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reduce || !window.requestAnimationFrame) { return; }
+
+      var els = Array.prototype.slice.call(document.querySelectorAll('[data-count]'));
+      var easeOutCubic = function (t) { return 1 - Math.pow(1 - t, 3); };
+
+      els.forEach(function (el, i) {
+        var target = parseInt(el.getAttribute('data-count'), 10) || 0;
+        if (target === 0) { return; }
+        var duration = 850;
+        var delay = Math.min(i * 55, 380);
+        var startTs = null;
+
+        function frame(ts) {
+          if (startTs === null) { startTs = ts + delay; }
+          var p = ts < startTs ? 0 : Math.min((ts - startTs) / duration, 1);
+          el.textContent = String(Math.round(target * easeOutCubic(p)));
+          if (p < 1) { window.requestAnimationFrame(frame); }
+          else { el.textContent = String(target); }
+        }
+        window.requestAnimationFrame(frame);
+      });
+    } catch (e) { /* 静默降级：保留 HTML 中的最终数值 */ }
+  })();
+</script>
+
+</body>
+</html>
